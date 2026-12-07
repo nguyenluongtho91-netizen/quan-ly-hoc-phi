@@ -525,14 +525,14 @@
       .map((s, idx) => {
         return `
           <tr>
-            <td>${idx + 1}</td>
-            <td><strong>${escapeHtml(s.name)}</strong></td>
-            <td><span class="badge badge-class">Lớp ${s.className}</span></td>
-            <td>${escapeHtml(s.phone || "—")}</td>
-            <td class="num">${s.customRate ? formatVND(s.customRate) : "Theo lớp"}</td>
-            <td>${s.active ? `<span class="badge badge-paid">Đang học</span>` : `<span class="badge badge-inactive">Đã nghỉ</span>`}</td>
-            <td>${escapeHtml(s.note || "—")}</td>
-            <td>
+            <td data-label="STT">${idx + 1}</td>
+            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong></td>
+            <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
+            <td data-label="SĐT Phụ huynh">${escapeHtml(s.phone || "—")}</td>
+            <td data-label="Đơn giá" class="num">${s.customRate ? formatVND(s.customRate) : "Theo lớp"}</td>
+            <td data-label="Trạng thái">${s.active ? `<span class="badge badge-paid">Đang học</span>` : `<span class="badge badge-inactive">Đã nghỉ</span>`}</td>
+            <td data-label="Ghi chú">${escapeHtml(s.note || "—")}</td>
+            <td data-label="Thao tác">
               <button class="btn btn-outline btn-sm btn-edit-stu" data-sid="${s.id}">Sửa</button>
             </td>
           </tr>
