@@ -94,7 +94,21 @@ window.DEFAULT_APP_DATA = {
     { id: "HS10_1029", name: "Nguyễn Bảo Khanh", className: "10", phone: "", customRate: null, active: true, note: "Mã HS: 1029" },
     { id: "HS10_1030", name: "Trần Vũ Bảo Khanh", className: "10", phone: "", customRate: null, active: true, note: "Mã HS: 1030" },
     { id: "HS10_1031", name: "Đỗ Nguyễn Khánh Linh", className: "10", phone: "", customRate: null, active: true, note: "Mã HS: 1031" },
-    { id: "HS10_1032", name: "Nguyễn Đình Gia Hưng", className: "10", phone: "", customRate: null, active: true, note: "Mã HS: 1032" }
+    { id: "HS10_1032", name: "Nguyễn Đình Gia Hưng", className: "10", phone: "", customRate: null, active: true, note: "Mã HS: 1032" },
+
+    // LỚP 11 (12 học sinh)
+    { id: "HS11_1101", name: "Nguyễn Thanh Lâm", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1101" },
+    { id: "HS11_1102", name: "Phạm Thị Bảo Châu", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1102" },
+    { id: "HS11_1103", name: "Trần Thị Khánh Huyền", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1103" },
+    { id: "HS11_1104", name: "Nguyễn Hữu Bảo", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1104" },
+    { id: "HS11_1105", name: "Ngô Hồng Sơn", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1105" },
+    { id: "HS11_1106", name: "Nguyễn Huy Hoàng", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1106" },
+    { id: "HS11_1107", name: "Nguyễn Xuân Tân", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1107" },
+    { id: "HS11_1108", name: "Dương Thị Diễm Nhi", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1108" },
+    { id: "HS11_1109", name: "Trần Hữu Đại Phong", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1109" },
+    { id: "HS11_1110", name: "Nguyễn Trọng Bảo Sơn", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1110" },
+    { id: "HS11_1111", name: "Dương Thiên Phú", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1111" },
+    { id: "HS11_1112", name: "Phan Quốc Huy", className: "11", phone: "", customRate: null, active: true, note: "Mã HS: 1112" }
   ],
   // sessions[month][className] = [{ id, date, presentIds: [] }]
   sessions: {},
