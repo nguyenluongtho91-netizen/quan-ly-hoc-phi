@@ -14,6 +14,17 @@
             s.name = "Dương Thị Hiền Thương";
           }
         }
+        // Tự động bổ sung học sinh mới có trong DEFAULT_APP_DATA (VD: Lớp 10, 11, 12)
+        for (const defStu of DEFAULT_APP_DATA.students) {
+          const exists = students.some(
+            (s) =>
+              s.id === defStu.id ||
+              (s.className === defStu.className && s.name.toLowerCase() === defStu.name.toLowerCase())
+          );
+          if (!exists) {
+            students.push(structuredClone(defStu));
+          }
+        }
         const cfg = { ...DEFAULT_APP_DATA.config, ...(parsed.config || {}) };
         if ((!cfg.sheetsUrl || !cfg.sheetsUrl.trim().endsWith("/exec")) && DEFAULT_APP_DATA.config.sheetsUrl) {
           cfg.sheetsUrl = DEFAULT_APP_DATA.config.sheetsUrl;
