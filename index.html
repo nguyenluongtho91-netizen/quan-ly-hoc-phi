@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <div class="app-shell">
@@ -381,9 +381,15 @@
             </select>
           </div>
         </div>
-        <div class="form-row">
-          <label>Ghi chú</label>
-          <input type="text" id="stuNote" placeholder="VD: Học bù thứ 7..." />
+        <div class="form-row two-col">
+          <div>
+            <label>Ngày bắt đầu học</label>
+            <input type="date" id="stuStartDate" />
+          </div>
+          <div>
+            <label>Ghi chú</label>
+            <input type="text" id="stuNote" placeholder="VD: Vào từ buổi 5..." />
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" data-close="studentModal">Hủy</button>
@@ -433,8 +439,8 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="data.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="data.js?v=17"></script>
+  <script src="app.js?v=17"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {

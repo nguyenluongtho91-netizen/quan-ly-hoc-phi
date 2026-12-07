@@ -735,6 +735,7 @@
       $("#stuPhone").value = stu.phone || "";
       $("#stuCustomRate").value = stu.customRate || "";
       $("#stuActive").value = String(stu.active);
+      $("#stuStartDate").value = stu.startDate || "";
       $("#stuNote").value = stu.note || "";
     } else {
       $("#studentModalTitle").textContent = "Thêm học sinh mới";
@@ -744,6 +745,7 @@
       $("#stuPhone").value = "";
       $("#stuCustomRate").value = "";
       $("#stuActive").value = "true";
+      $("#stuStartDate").value = getTodayISO();
       $("#stuNote").value = "";
     }
     $("#studentModal").classList.add("open");
@@ -1103,24 +1105,44 @@
       const customRateRaw = $("#stuCustomRate").value.trim();
       const customRate = customRateRaw === "" ? null : Number(customRateRaw);
       const active = $("#stuActive").value === "true";
-      const note = $("#stuNote").value.trim();
+      const startDate = $("#stuStartDate").value || "";
+      let note = $("#stuNote").value.trim();
+
+      if (!id && startDate && !note) {
+        const dParts = startDate.split("-");
+        if (dParts.length === 3) {
+          note = `Vào học từ ${dParts[2]}/${dParts[1]}/${dParts[0]}`;
+        }
+      }
 
       if (id) {
         const idx = state.students.findIndex((s) => s.id === id);
         if (idx !== -1) {
-          state.students[idx] = { ...state.students[idx], name, className, phone, customRate, active, note };
+          state.students[idx] = { ...state.students[idx], name, className, phone, customRate, active, startDate, note };
         }
         showToast("Đã cập nhật thông tin học sinh!", "success");
       } else {
+        const newId = `HS${className}_${Date.now()}`;
         state.students.push({
-          id: `HS${className}_${Date.now()}`,
+          id: newId,
           name,
           className,
           phone,
           customRate,
           active,
+          startDate,
           note
         });
+        // Nếu lớp đã có buổi học đúng ngày bắt đầu học, tự động tick có mặt buổi đó luôn
+        if (startDate) {
+          const mKey = startDate.slice(0, 7);
+          const classSess = (state.sessions[mKey] && state.sessions[mKey][className]) || [];
+          const matchSess = classSess.find((s) => s.date === startDate);
+          if (matchSess) {
+            if (!Array.isArray(matchSess.presentIds)) matchSess.presentIds = [];
+            if (!matchSess.presentIds.includes(newId)) matchSess.presentIds.push(newId);
+          }
+        }
         showToast("Đã thêm học sinh mới!", "success");
       }
 
