@@ -15,7 +15,7 @@
           }
         }
         const cfg = { ...DEFAULT_APP_DATA.config, ...(parsed.config || {}) };
-        if (!cfg.sheetsUrl && DEFAULT_APP_DATA.config.sheetsUrl) {
+        if ((!cfg.sheetsUrl || !cfg.sheetsUrl.trim().endsWith("/exec")) && DEFAULT_APP_DATA.config.sheetsUrl) {
           cfg.sheetsUrl = DEFAULT_APP_DATA.config.sheetsUrl;
           cfg.autoSync = true;
         }
@@ -600,6 +600,7 @@
     try {
       const res = await fetch(url, {
         method: "POST",
+        credentials: "omit",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "syncAll",
@@ -611,7 +612,11 @@
           }
         })
       });
-      const data = await res.json();
+      const text = await res.text();
+      if (text.trim().startsWith("<")) {
+        throw new Error("URL Google Sheets chưa đúng (hãy kiểm tra lại link /exec trong Cài đặt).");
+      }
+      const data = JSON.parse(text);
       if (data.status === "ok") {
         dot.className = "dot online";
         $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
@@ -637,8 +642,12 @@
     $("#syncStatusText").textContent = "Đang tải từ Sheets...";
 
     try {
-      const res = await fetch(`${url}?action=getAll`);
-      const data = await res.json();
+      const res = await fetch(`${url}?action=getAll`, { credentials: "omit" });
+      const text = await res.text();
+      if (text.trim().startsWith("<")) {
+        throw new Error("URL Google Sheets chưa đúng (hãy kiểm tra lại link /exec trong Cài đặt).");
+      }
+      const data = JSON.parse(text);
       if (data.status === "ok" && data.payload) {
         if (data.payload.config && data.payload.config.rates) {
           state.config.rates = data.payload.config.rates;
