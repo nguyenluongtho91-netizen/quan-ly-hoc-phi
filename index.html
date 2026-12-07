@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Học Phí - Thầy Nguyễn Lương Thọ</title>
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">₫</div>
+        <div>
+          <h1>Quản Lý Học Phí</h1>
+          <p class="subtitle">Lớp Toán Thầy Nguyễn Lương Thọ • Khối 6, 8, 9, 10, 11, 12</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sync-badge" id="syncStatusBadge" title="Trạng thái kết nối Google Sheets">
+          <span class="dot offline"></span>
+          <span id="syncStatusText">Chưa kết nối Google Sheets</span>
+        </div>
+        <button class="btn btn-outline" id="btnPullSheets" title="Tải dữ liệu từ Google Sheets">
+          ⬇ Tải từ Sheets
+        </button>
+        <button class="btn btn-primary" id="btnPushSheets" title="Lưu dữ liệu lên Google Sheets">
+          ☁ Đồng bộ lên Sheets
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation & Filters Bar -->
+    <section class="controls-bar">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="tuition">💰 Thu Học Phí</button>
+        <button class="tab" data-tab="attendance">📋 Điểm Danh Buổi</button>
+        <button class="tab" data-tab="students">👥 Danh Sách HS</button>
+        <button class="tab" data-tab="settings">⚙️ Cài Đặt & Google Sheets</button>
+      </nav>
+
+      <div class="global-filters">
+        <label class="filter-item">
+          <span>Tháng:</span>
+          <select id="monthSelect">
+            <option value="01">Tháng 1</option>
+            <option value="02">Tháng 2</option>
+            <option value="03">Tháng 3</option>
+            <option value="04">Tháng 4</option>
+            <option value="05">Tháng 5</option>
+            <option value="06">Tháng 6</option>
+            <option value="07">Tháng 7</option>
+            <option value="08">Tháng 8</option>
+            <option value="09">Tháng 9</option>
+            <option value="10">Tháng 10</option>
+            <option value="11">Tháng 11</option>
+            <option value="12">Tháng 12</option>
+          </select>
+          <select id="yearSelect">
+            <option value="2025">2025</option>
+            <option value="2026">2026</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+          </select>
+        </label>
+        <label class="filter-item">
+          <span>Lớp:</span>
+          <select id="classFilter">
+            <option value="ALL">Tất cả các lớp</option>
+            <option value="6">Lớp 6</option>
+            <option value="8">Lớp 8</option>
+            <option value="9">Lớp 9</option>
+            <option value="10">Lớp 10</option>
+            <option value="11">Lớp 11</option>
+            <option value="12">Lớp 12</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid" id="summaryGrid">
+      <div class="stat-card">
+        <div class="stat-label">Tổng phải thu tháng</div>
+        <div class="stat-value" id="statExpected">0 ₫</div>
+        <div class="stat-sub" id="statStudentCount">0 học sinh</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Đã thu</div>
+        <div class="stat-value" id="statCollected">0 ₫</div>
+        <div class="stat-sub" id="statPaymentSplit">Tiền mặt: 0 ₫ • CK: 0 ₫</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-label">Còn thiếu / Chưa đóng</div>
+        <div class="stat-value" id="statRemaining">0 ₫</div>
+        <div class="stat-sub" id="statUnpaidCount">0 HS chưa đóng đủ</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">Tỉ lệ hoàn thành</div>
+        <div class="stat-value" id="statRate">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="statRateBar" style="width: 0%"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB 1: THU HỌC PHÍ -->
+    <main class="tab-panel active" id="panel-tuition">
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <input type="text" id="tuitionSearch" placeholder="🔍 Tìm tên học sinh..." />
+          <select id="tuitionStatusFilter">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="UNPAID">Chưa đóng</option>
+            <option value="PARTIAL">Đóng một phần (Còn nợ)</option>
+            <option value="PAID">Đã đóng đủ</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" id="btnRecalcFromAttendance" title="Cập nhật lại số buổi từ bảng Điểm danh">
+            🔄 Lấy số buổi từ Điểm danh
+          </button>
+          <button class="btn btn-outline" id="btnExportCSV">
+            📊 Xuất Excel (CSV)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Họ và tên</th>
+              <th>Lớp</th>
+              <th class="num">Số buổi</th>
+              <th class="num">Đơn giá/buổi</th>
+              <th class="num">Điều chỉnh</th>
+              <th class="num">Phải đóng</th>
+              <th class="num">Đã đóng</th>
+              <th class="num">Còn nợ</th>
+              <th>Trạng thái</th>
+              <th>Hình thức & Ngày</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tuitionTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- TAB 2: ĐIỂM DANH THEO BUỔI -->
+    <main class="tab-panel" id="panel-attendance">
+      <div class="panel-toolbar">
+        <div class="attendance-add-session">
+          <label>Thêm buổi học:</label>
+          <input type="date" id="newSessionDate" />
+          <select id="newSessionClass">
+            <option value="6">Lớp 6</option>
+            <option value="8">Lớp 8</option>
+            <option value="9">Lớp 9</option>
+            <option value="10">Lớp 10</option>
+            <option value="11">Lớp 11</option>
+            <option value="12">Lớp 12</option>
+          </select>
+          <button class="btn btn-primary" id="btnAddSession">+ Thêm buổi</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="hint-text">Tick vào ô để đánh dấu <strong>Có mặt (✓)</strong>. Hệ thống tự cộng số buổi vào bảng Học phí.</span>
+        </div>
+      </div>
+
+      <div id="attendanceContainer" class="attendance-container"></div>
+    </main>
+
+    <!-- TAB 3: DANH SÁCH HỌC SINH -->
+    <main class="tab-panel" id="panel-students">
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <input type="text" id="studentSearch" placeholder="🔍 Tìm tên hoặc SĐT phụ huynh..." />
+          <label class="checkbox-inline">
+            <input type="checkbox" id="showInactiveStudents" />
+            Hiện HS đã nghỉ
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" id="btnBulkImport">📥 Nhập hàng loạt</button>
+          <button class="btn btn-primary" id="btnAddStudent">+ Thêm học sinh</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Họ và tên</th>
+              <th>Lớp</th>
+              <th>SĐT Phụ huynh</th>
+              <th class="num">Đơn giá riêng (nếu có)</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- TAB 4: CÀI ĐẶT & GOOGLE SHEETS -->
+    <main class="tab-panel" id="panel-settings">
+      <div class="settings-grid">
+        <div class="card">
+          <h3>💵 Đơn giá học phí mặc định (VNĐ / buổi)</h3>
+          <p class="card-desc">Áp dụng cho toàn bộ học sinh của mỗi lớp (trừ học sinh có đơn giá riêng).</p>
+          <div class="two-col">
+            <div class="form-row">
+              <label>Lớp 6 (đ/buổi)</label>
+              <input type="number" id="rateClass6" step="5000" min="0" />
+            </div>
+            <div class="form-row">
+              <label>Lớp 8 (đ/buổi)</label>
+              <input type="number" id="rateClass8" step="5000" min="0" />
+            </div>
+            <div class="form-row">
+              <label>Lớp 9 (đ/buổi)</label>
+              <input type="number" id="rateClass9" step="5000" min="0" />
+            </div>
+            <div class="form-row">
+              <label>Lớp 10 (đ/buổi)</label>
+              <input type="number" id="rateClass10" step="5000" min="0" />
+            </div>
+            <div class="form-row">
+              <label>Lớp 11 (đ/buổi)</label>
+              <input type="number" id="rateClass11" step="5000" min="0" />
+            </div>
+            <div class="form-row">
+              <label>Lớp 12 (đ/buổi)</label>
+              <input type="number" id="rateClass12" step="5000" min="0" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnSaveRates">Lưu đơn giá</button>
+        </div>
+
+        <div class="card">
+          <h3>☁️ Kết nối Google Sheets (Xem trên điện thoại)</h3>
+          <p class="card-desc">
+            Dán đường dẫn <strong>Web App URL</strong> từ Google Apps Script (file <code>Code.gs</code>) để đồng bộ dữ liệu lên Google Sheets.
+          </p>
+          <div class="form-row">
+            <label>Google Apps Script Web App URL</label>
+            <input type="url" id="sheetsWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="form-row">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="autoSyncToggle" />
+              Tự động đồng bộ lên Google Sheets sau mỗi lần cập nhật
+            </label>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="btnSaveSheetsConfig">Lưu & Kiểm tra kết nối</button>
+            <button class="btn btn-outline" id="btnResetDefaultData" title="Khôi phục danh sách 49 học sinh ban đầu">Khôi phục dữ liệu mẫu</button>
+          </div>
+
+          <div class="guide-box">
+            <h4>Hướng dẫn cài đặt nhanh (chỉ làm 1 lần):</h4>
+            <ol>
+              <li>Mở <a href="https://sheets.google.com" target="_blank" rel="noopener">Google Sheets</a>, tạo một bảng tính mới (ví dụ: <em>Quản Lý Học Phí</em>).</li>
+              <li>Vào menu <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>.</li>
+              <li>Xóa code cũ, dán toàn bộ nội dung file <code>Code.gs</code> (nằm cùng thư mục app) vào và bấm <strong>Lưu</strong>.</li>
+              <li>Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)</strong> → Chọn loại <strong>Ứng dụng web (Web app)</strong>.</li>
+              <li>Mục <em>Ai có quyền truy cập</em> chọn <strong>Bất kỳ ai (Anyone)</strong> → Bấm <strong>Triển khai</strong>, cấp quyền, rồi copy URL dán vào ô trên.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: THU TIỀN HỌC PHÍ -->
+  <div class="modal-backdrop" id="paymentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="payModalTitle">Thu học phí</h3>
+        <button class="modal-close" data-close="paymentModal">&times;</button>
+      </div>
+      <form id="paymentForm">
+        <input type="hidden" id="payStudentId" />
+        <div class="pay-summary-box" id="paySummaryBox"></div>
+
+        <div class="form-row">
+          <label>Số buổi học trong tháng</label>
+          <input type="number" id="paySessions" min="0" step="1" required />
+        </div>
+        <div class="form-row">
+          <label>Điều chỉnh (+ thêm / - giảm, VNĐ)</label>
+          <input type="number" id="payAdjustment" step="5000" value="0" />
+        </div>
+        <div class="form-row">
+          <label>Số tiền đã đóng (VNĐ)</label>
+          <div class="input-with-btn">
+            <input type="number" id="payAmountPaid" min="0" step="1000" required />
+            <button type="button" class="btn btn-outline btn-sm" id="btnFillFullAmount">Đóng đủ</button>
+          </div>
+        </div>
+        <div class="form-row two-col">
+          <div>
+            <label>Hình thức thanh toán</label>
+            <select id="payMethod">
+              <option value="Chuyển khoản">Chuyển khoản</option>
+              <option value="Tiền mặt">Tiền mặt</option>
+            </select>
+          </div>
+          <div>
+            <label>Ngày đóng</label>
+            <input type="date" id="payDate" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Ghi chú</label>
+          <input type="text" id="payNote" placeholder="VD: Mẹ chuyển khoản VCB..." />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="paymentModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thông tin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: THÊM / SỬA HỌC SINH -->
+  <div class="modal-backdrop" id="studentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Thêm học sinh</h3>
+        <button class="modal-close" data-close="studentModal">&times;</button>
+      </div>
+      <form id="studentForm">
+        <input type="hidden" id="stuId" />
+        <div class="form-row">
+          <label>Họ và tên học sinh *</label>
+          <input type="text" id="stuName" required placeholder="VD: Nguyễn Văn A" />
+        </div>
+        <div class="form-row two-col">
+          <div>
+            <label>Lớp *</label>
+            <select id="stuClass" required>
+              <option value="6">Lớp 6</option>
+              <option value="8">Lớp 8</option>
+              <option value="9">Lớp 9</option>
+              <option value="10">Lớp 10</option>
+              <option value="11">Lớp 11</option>
+              <option value="12">Lớp 12</option>
+            </select>
+          </div>
+          <div>
+            <label>SĐT Phụ huynh</label>
+            <input type="tel" id="stuPhone" placeholder="09xx xxx xxx" />
+          </div>
+        </div>
+        <div class="form-row two-col">
+          <div>
+            <label>Đơn giá riêng (để trống = theo lớp)</label>
+            <input type="number" id="stuCustomRate" min="0" step="5000" placeholder="Mặc định theo lớp" />
+          </div>
+          <div>
+            <label>Trạng thái</label>
+            <select id="stuActive">
+              <option value="true">Đang học</option>
+              <option value="false">Đã nghỉ</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Ghi chú</label>
+          <input type="text" id="stuNote" placeholder="VD: Học bù thứ 7..." />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="studentModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu học sinh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NHẬP HỌC SINH HÀNG LOẠT -->
+  <div class="modal-backdrop" id="bulkImportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📥 Nhập danh sách học sinh hàng loạt</h3>
+        <button class="modal-close" data-close="bulkImportModal">&times;</button>
+      </div>
+      <form id="bulkImportForm">
+        <div class="form-row">
+          <label>Lớp mặc định (nếu dòng chỉ có tên)</label>
+          <select id="bulkDefaultClass">
+            <option value="10">Lớp 10</option>
+            <option value="11">Lớp 11</option>
+            <option value="12">Lớp 12</option>
+            <option value="6">Lớp 6</option>
+            <option value="8">Lớp 8</option>
+            <option value="9">Lớp 9</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Dán danh sách vào đây (mỗi học sinh 1 dòng, có thể copy từ Excel/Web)</label>
+          <textarea id="bulkText" rows="9" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;" placeholder="Ví dụ:&#10;Nguyễn Văn A&#10;Trần Thị B, 10, 0912345678&#10;Lê Văn C - Lớp 11"></textarea>
+        </div>
+        <p class="hint-text" style="margin-bottom:10px;">
+          Tự động bỏ qua tên đã có trong cùng lớp để không bị trùng.
+        </p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="bulkImportModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Nhập danh sách</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
