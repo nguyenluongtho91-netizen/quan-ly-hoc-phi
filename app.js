@@ -387,6 +387,55 @@
   }
 
   const ALL_CLASSES = ["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"];
+  // Lịch học cố định theo thứ trong tuần (0=CN, 1=T2, 2=T3, 3=T4, 4=T5, 5=T6, 6=T7)
+  const WEEKLY_SCHEDULE = {
+    "6A": [3, 6],      // Thứ 4, Thứ 7
+    "7A": [1, 5],      // Thứ 2, Thứ 6
+    "7B": [1, 5],      // Thứ 2, Thứ 6
+    "8A": [4, 0],      // Thứ 5, Chủ nhật
+    "8B": [4, 0],      // Thứ 5, Chủ nhật
+    "9A": [1, 5],      // Thứ 2, Thứ 6
+    "9B": [1, 5],      // Thứ 2, Thứ 6
+    "10": [1, 5],      // Thứ 2, Thứ 6
+    "11": [2, 0],      // Thứ 3, Chủ nhật
+    "12": [2, 6]       // Thứ 3, Thứ 7
+  };
+  const DAY_LABELS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+  function generateSessionsForMonth(monthStr, onlyIfEmpty = false) {
+    const [yStr, mStr] = monthStr.split("-");
+    const year = parseInt(yStr, 10);
+    const monthIdx = parseInt(mStr, 10) - 1;
+    if (isNaN(year) || isNaN(monthIdx)) return 0;
+
+    if (!state.sessions[monthStr]) state.sessions[monthStr] = {};
+    let created = 0;
+
+    for (const cls of ALL_CLASSES) {
+      const days = WEEKLY_SCHEDULE[cls] || [];
+      if (days.length === 0) continue;
+      if (!state.sessions[monthStr][cls]) state.sessions[monthStr][cls] = [];
+      if (onlyIfEmpty && state.sessions[monthStr][cls].length > 0) continue;
+
+      const d = new Date(year, monthIdx, 1);
+      while (d.getMonth() === monthIdx) {
+        if (days.includes(d.getDay())) {
+          const iso = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const exists = state.sessions[monthStr][cls].some((s) => s.date === iso);
+          if (!exists) {
+            state.sessions[monthStr][cls].push({
+              id: `S_${cls}_${iso}`,
+              date: iso,
+              presentIds: []
+            });
+            created++;
+          }
+        }
+        d.setDate(d.getDate() + 1);
+      }
+    }
+    return created;
+  }
 
   function renderAttendance() {
     const month = getSelectedMonth();
@@ -411,10 +460,13 @@
         const headerCols = sessions
           .map((sess) => {
             const shortDate = sess.date.slice(8, 10) + "/" + sess.date.slice(5, 7);
+            const dt = new Date(sess.date + "T00:00:00");
+            const dayTag = DAY_LABELS[dt.getDay()] || "";
             return `
               <th class="session-th">
-                ${shortDate}
+                ${dayTag} (${shortDate})
                 <button class="session-del-btn" data-cls="${cls}" data-sess="${sess.id}" title="Xóa buổi này">✕</button>
+                <button type="button" class="session-all-btn" data-cls="${cls}" data-sess="${sess.id}" title="Tick/Bỏ tick cả lớp">✓ Cả lớp</button>
               </th>
             `;
           })
@@ -439,7 +491,7 @@
             return `
               <tr>
                 <td>${idx + 1}</td>
-                <td><strong>${escapeHtml(stu.name)}</strong></td>
+                <td class="sticky-col"><strong>${escapeHtml(stu.name)}</strong></td>
                 ${cells}
                 <td class="num"><strong>${count}</strong></td>
               </tr>
@@ -447,24 +499,26 @@
           })
           .join("");
 
+        const schedLabel = (WEEKLY_SCHEDULE[cls] || []).map((d) => DAY_LABELS[d]).join(", ");
+
         return `
           <div class="attendance-class-block">
             <div class="attendance-class-header">
-              <h4>Lớp ${cls} (${classStudents.length} HS • ${sessions.length} buổi trong tháng ${month})</h4>
+              <h4>Lớp ${cls} (${classStudents.length} HS • ${sessions.length} buổi${schedLabel ? ` • Lịch: ${schedLabel}` : ""})</h4>
             </div>
             <div class="table-wrap">
-              <table class="data-table">
+              <table class="data-table att-table">
                 <thead>
                   <tr>
                     <th style="width:45px">STT</th>
-                    <th>Họ và tên</th>
+                    <th class="sticky-col">Họ và tên</th>
                     ${headerCols}
                     <th class="num">Tổng buổi</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${sessions.length === 0
-            ? `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:16px;">Chưa có buổi học nào trong tháng ${month} cho Lớp ${cls}. Hãy bấm "+ Thêm buổi" ở trên.</td></tr>`
+            ? `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:16px;white-space:normal;">Chưa có buổi học nào trong tháng ${month} cho Lớp ${cls}. Bấm <strong>"📅 Tạo buổi theo lịch tháng"</strong> ở trên để tạo tự động.</td></tr>`
             : rows
           }
                 </tbody>
@@ -493,6 +547,28 @@
         // Clear manual override so tuition reflects attendance automatically
         if (state.tuition[month] && state.tuition[month][sid]) {
           delete state.tuition[month][sid].manualSessions;
+        }
+        saveState();
+        renderSummary();
+        renderTuitionTable();
+        renderAttendance();
+      });
+    });
+
+    // Bind tick/untick all for a session
+    container.querySelectorAll(".session-all-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const { cls, sess } = btn.dataset;
+        const list = (state.sessions[month] && state.sessions[month][cls]) || [];
+        const sessionObj = list.find((x) => x.id === sess);
+        if (!sessionObj) return;
+        const activeIds = state.students.filter((s) => s.active && s.className === cls).map((s) => s.id);
+        const allChecked = activeIds.length > 0 && activeIds.every((id) => (sessionObj.presentIds || []).includes(id));
+        sessionObj.presentIds = allChecked ? [] : activeIds;
+        if (state.tuition[month]) {
+          activeIds.forEach((sid) => {
+            if (state.tuition[month][sid]) delete state.tuition[month][sid].manualSessions;
+          });
         }
         saveState();
         renderSummary();
@@ -703,8 +779,14 @@
         }
         if (data.payload.sessions) state.sessions = data.payload.sessions;
         if (data.payload.tuition) state.tuition = data.payload.tuition;
+        generateSessionsForMonth(getCurrentMonth(), true);
         saveState(false);
-        renderAll();
+        // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
+      saveState(false);
+    }
+
+    renderAll();
         dot.className = "dot online";
         $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
         if (!silent) showToast("Đã tải dữ liệu mới nhất từ Google Sheets!", "success");
@@ -832,6 +914,18 @@
       showToast("Đã cập nhật số buổi từ bảng điểm danh!", "success");
     });
 
+    // Attendance generate month schedule button
+    $("#btnGenerateMonthSessions").addEventListener("click", () => {
+      const month = getSelectedMonth();
+      const added = generateSessionsForMonth(month, false);
+      saveState();
+      renderAll();
+      showToast(
+        added > 0 ? `Đã tạo thêm ${added} buổi học theo lịch cho tháng ${formatMonthVN(month)}!` : `Tháng ${formatMonthVN(month)} đã có đủ các buổi theo lịch rồi!`,
+        "success"
+      );
+    });
+
     // Attendance add session
     $("#btnAddSession").addEventListener("click", () => {
       const month = getSelectedMonth();
@@ -949,7 +1043,12 @@
       $("#bulkImportModal").classList.remove("open");
       if (added > 0) {
         saveState();
-        renderAll();
+        // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
+      saveState(false);
+    }
+
+    renderAll();
       }
       showToast(`Đã thêm ${added} học sinh${skipped ? ` (bỏ qua ${skipped} tên trùng)` : ""}!`, "success");
     });
@@ -986,7 +1085,12 @@
 
       $("#studentModal").classList.remove("open");
       saveState();
-      renderAll();
+      // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
+      saveState(false);
+    }
+
+    renderAll();
     });
 
     // Payment modal submit
@@ -1033,7 +1137,12 @@
         if (el) state.config.rates[cls] = Math.max(0, Number(el.value || 0));
       }
       saveState();
-      renderAll();
+      // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
+      saveState(false);
+    }
+
+    renderAll();
       showToast("Đã lưu đơn giá học phí!", "success");
     });
 
@@ -1053,13 +1162,23 @@
       if (!confirm("Khôi phục danh sách 49 học sinh mặc định? Dữ liệu điểm danh/học phí hiện tại sẽ bị xóa.")) return;
       state = structuredClone(DEFAULT_APP_DATA);
       saveState(false);
-      renderAll();
+      // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
+      saveState(false);
+    }
+
+    renderAll();
       showToast("Đã khôi phục dữ liệu mặc định!", "success");
     });
 
     // Topbar sync buttons
     $("#btnPushSheets").addEventListener("click", () => pushToGoogleSheets(false));
     $("#btnPullSheets").addEventListener("click", () => pullFromGoogleSheets(false));
+
+    // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
+      saveState(false);
+    }
 
     renderAll();
     if (state.config.sheetsUrl) {

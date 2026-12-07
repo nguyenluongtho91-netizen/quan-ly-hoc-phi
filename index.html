@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <div class="app-shell">
@@ -185,7 +185,7 @@
           <button class="btn btn-primary" id="btnAddSession">+ Thêm buổi</button>
         </div>
         <div class="toolbar-right">
-          <span class="hint-text">Tick vào ô để đánh dấu <strong>Có mặt (✓)</strong>. Hệ thống tự cộng số buổi vào bảng Học phí.</span>
+          <button class="btn btn-outline" id="btnGenerateMonthSessions">📅 Tạo buổi theo lịch tháng</button>
         </div>
       </div>
 
@@ -433,8 +433,8 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="data.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="data.js?v=15"></script>
+  <script src="app.js?v=15"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {
