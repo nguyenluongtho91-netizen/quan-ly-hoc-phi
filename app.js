@@ -621,10 +621,10 @@
     }
   }
 
-  async function pullFromGoogleSheets() {
+  async function pullFromGoogleSheets(silent = false) {
     const url = (state.config.sheetsUrl || "").trim();
     if (!url) {
-      showToast("Chưa nhập Web App URL trong tab Cài đặt!", "error");
+      if (!silent) showToast("Chưa nhập Web App URL trong tab Cài đặt!", "error");
       return;
     }
     const dot = $("#syncStatusBadge .dot");
@@ -646,15 +646,17 @@
         saveState(false);
         renderAll();
         dot.className = "dot online";
-        $("#syncStatusText").textContent = "Đã tải từ Google Sheets";
-        showToast("Đã tải dữ liệu mới nhất từ Google Sheets!", "success");
+        $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
+        if (!silent) showToast("Đã tải dữ liệu mới nhất từ Google Sheets!", "success");
       } else {
-        throw new Error(data.message || "Dữ liệu trống hoặc sai định dạng");
+        dot.className = "dot online";
+        $("#syncStatusText").textContent = "Đã kết nối Google Sheets";
+        if (!silent) showToast("Google Sheets chưa có dữ liệu, hãy bấm Đồng bộ lên Sheets.", "error");
       }
     } catch (err) {
       dot.className = "dot offline";
       $("#syncStatusText").textContent = "Lỗi tải từ Sheets";
-      showToast("Lỗi tải dữ liệu: " + err.message, "error");
+      if (!silent) showToast("Lỗi tải dữ liệu: " + err.message, "error");
     }
   }
 
@@ -988,9 +990,12 @@
 
     // Topbar sync buttons
     $("#btnPushSheets").addEventListener("click", () => pushToGoogleSheets(false));
-    $("#btnPullSheets").addEventListener("click", pullFromGoogleSheets);
+    $("#btnPullSheets").addEventListener("click", () => pullFromGoogleSheets(false));
 
     renderAll();
+    if (state.config.sheetsUrl) {
+      pullFromGoogleSheets(true);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
