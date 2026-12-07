@@ -1,4 +1,4 @@
-const CACHE_NAME = "hoc-phi-v7";
+const CACHE_NAME = "hoc-phi-v8";
 const ASSETS = [
   "./",
   "./index.html",

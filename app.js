@@ -281,21 +281,25 @@
 
         return `
           <tr>
-            <td>${idx + 1}</td>
-            <td><strong>${escapeHtml(s.name)}</strong>${r.note ? `<br><small style="color:#64748b">${escapeHtml(r.note)}</small>` : ""}</td>
-            <td><span class="badge badge-class">Lớp ${s.className}</span></td>
-            <td class="num">
-              <input type="number" min="0" class="inline-session-input" data-sid="${s.id}" value="${r.sessions}" title="Số buổi (từ điểm danh: ${r.attCount})" />
+            <td data-label="STT">${idx + 1}</td>
+            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong>${r.note ? `<br><small style="color:#64748b">${escapeHtml(r.note)}</small>` : ""}</td>
+            <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
+            <td data-label="Số buổi" class="num">
+              <div class="session-stepper">
+                <button type="button" class="step-btn" data-sid="${s.id}" data-delta="-1" title="Giảm 1 buổi">−</button>
+                <input type="number" min="0" class="inline-session-input" data-sid="${s.id}" value="${r.sessions}" title="Số buổi (từ điểm danh: ${r.attCount})" />
+                <button type="button" class="step-btn" data-sid="${s.id}" data-delta="1" title="Tăng 1 buổi">+</button>
+              </div>
             </td>
-            <td class="num">${formatVND(r.rate)}</td>
-            <td class="num">${r.adjustment !== 0 ? formatVND(r.adjustment) : "—"}</td>
-            <td class="num"><strong>${formatVND(r.expected)}</strong></td>
-            <td class="num" style="color:var(--green);font-weight:600">${formatVND(r.amountPaid)}</td>
-            <td class="num" style="color:${r.remaining > 0 ? "var(--red)" : "var(--muted)"};font-weight:600">${formatVND(r.remaining)}</td>
-            <td>${statusBadge}</td>
-            <td>${payInfo}</td>
-            <td>
-              <div style="display:flex;gap:6px;">
+            <td data-label="Đơn giá/buổi" class="num">${formatVND(r.rate)}</td>
+            <td data-label="Điều chỉnh" class="num">${r.adjustment !== 0 ? formatVND(r.adjustment) : "—"}</td>
+            <td data-label="Phải đóng" class="num"><strong>${formatVND(r.expected)}</strong></td>
+            <td data-label="Đã đóng" class="num" style="color:var(--green);font-weight:600">${formatVND(r.amountPaid)}</td>
+            <td data-label="Còn nợ" class="num" style="color:${r.remaining > 0 ? "var(--red)" : "var(--muted)"};font-weight:600">${formatVND(r.remaining)}</td>
+            <td data-label="Trạng thái">${statusBadge}</td>
+            <td data-label="Hình thức & Ngày">${payInfo}</td>
+            <td data-label="Thao tác">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${r.remaining > 0 ? `<button class="btn btn-success btn-sm btn-quick-pay" data-sid="${s.id}" title="Chạm để xác nhận đã thu & copy tin nhắn gửi phụ huynh">✓ Đã thu</button>` : ""}
                 <button class="btn btn-outline btn-sm btn-copy-msg" data-sid="${s.id}" title="Copy tin nhắn cảm ơn gửi phụ huynh">📋 Copy</button>
                 <button class="btn btn-outline btn-sm btn-open-pay" data-sid="${s.id}">Chi tiết</button>
@@ -306,13 +310,28 @@
       })
       .join("");
 
-    // Bind inline session change
+    // Bind inline session change & +/- stepper buttons
     tbody.querySelectorAll(".inline-session-input").forEach((inp) => {
       inp.addEventListener("change", (e) => {
         const sid = e.target.dataset.sid;
         const val = Math.max(0, parseInt(e.target.value, 10) || 0);
         const rec = ensureTuitionRecord(month, sid);
         rec.manualSessions = val;
+        saveState();
+        renderSummary();
+        renderTuitionTable();
+      });
+    });
+
+    tbody.querySelectorAll(".step-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sid = btn.dataset.sid;
+        const delta = parseInt(btn.dataset.delta, 10) || 0;
+        const stu = state.students.find((x) => x.id === sid);
+        if (!stu) return;
+        const cur = getTuitionRecord(month, stu).sessions;
+        const rec = ensureTuitionRecord(month, sid);
+        rec.manualSessions = Math.max(0, cur + delta);
         saveState();
         renderSummary();
         renderTuitionTable();
