@@ -9,21 +9,10 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         const students = Array.isArray(parsed.students) ? parsed.students : structuredClone(DEFAULT_APP_DATA.students);
-        for (const s of students) {
-          if (s.id === "HS9_09" && s.name === "Dương Thị Hiền Thưởng") {
-            s.name = "Dương Thị Hiền Thương";
-          }
-        }
-        // Tự động bổ sung học sinh mới có trong DEFAULT_APP_DATA (VD: Lớp 10, 11, 12)
-        for (const defStu of DEFAULT_APP_DATA.students) {
-          const exists = students.some(
-            (s) =>
-              s.id === defStu.id ||
-              (s.className === defStu.className && s.name.toLowerCase() === defStu.name.toLowerCase())
-          );
-          if (!exists) {
-            students.push(structuredClone(defStu));
-          }
+        // Nếu đang dùng dữ liệu cũ (chưa có mã HS mới dạng 6001/7001/8001...), nâng cấp sang bộ 145 HS chuẩn từ bảng Excel
+        const hasNewExcelRoster = students.some((s) => s.id === "6001" || s.id === "7001");
+        if (!hasNewExcelRoster && DEFAULT_APP_DATA.students.some((s) => s.id === "6001")) {
+          return structuredClone(DEFAULT_APP_DATA);
         }
         const cfg = { ...DEFAULT_APP_DATA.config, ...(parsed.config || {}) };
         if ((!cfg.sheetsUrl || !cfg.sheetsUrl.trim().endsWith("/exec")) && DEFAULT_APP_DATA.config.sheetsUrl) {
@@ -383,7 +372,7 @@
     });
   }
 
-  const ALL_CLASSES = ["6", "8", "9", "10", "11", "12"];
+  const ALL_CLASSES = ["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"];
 
   function renderAttendance() {
     const month = getSelectedMonth();
@@ -529,7 +518,7 @@
             <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong></td>
             <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
             <td data-label="SĐT Phụ huynh">${escapeHtml(s.phone || "—")}</td>
-            <td data-label="Đơn giá" class="num">${s.customRate ? formatVND(s.customRate) : "Theo lớp"}</td>
+            <td data-label="Đơn giá" class="num">${s.customRate === 0 ? "Miễn HP" : s.customRate ? formatVND(s.customRate) : "Theo lớp"}</td>
             <td data-label="Trạng thái">${s.active ? `<span class="badge badge-paid">Đang học</span>` : `<span class="badge badge-inactive">Đã nghỉ</span>`}</td>
             <td data-label="Ghi chú">${escapeHtml(s.note || "—")}</td>
             <td data-label="Thao tác">
@@ -881,13 +870,13 @@
 
         // Tìm lớp trong các cột hoặc cuối tên
         const joined = line.toLowerCase();
-        const clsMatch = joined.match(/\b(6|8|9|10|11|12)\b/);
+        const clsMatch = joined.match(/\b(6a|7a|7b|8a|8b|9a|9b|10|11|12)\b/i);
         if (parts[1]) {
-          const p1m = parts[1].match(/\b(6|8|9|10|11|12)\b/);
-          if (p1m) cls = p1m[1];
+          const p1m = parts[1].match(/\b(6a|7a|7b|8a|8b|9a|9b|10|11|12)\b/i);
+          if (p1m) cls = p1m[1].toUpperCase();
         } else if (clsMatch) {
-          cls = clsMatch[1];
-          name = name.replace(/[-–]?\s*(lớp|lop)?\s*(6|8|9|10|11|12)\s*$/i, "").trim();
+          cls = clsMatch[1].toUpperCase();
+          name = name.replace(/[-–]?\s*(lớp|lop)?\s*(6a|7a|7b|8a|8b|9a|9b|10|11|12)\s*$/i, "").trim();
         }
 
         // Tìm SĐT nếu có

@@ -25,7 +25,7 @@
         <div class="brand-icon">₫</div>
         <div>
           <h1>Quản Lý Học Phí</h1>
-          <p class="subtitle">Lớp Toán Thầy Nguyễn Lương Thọ • Khối 6, 8, 9, 10, 11, 12</p>
+          <p class="subtitle">Lớp Toán & Hóa Thầy Nguyễn Lương Thọ • Khối 6 – 12</p>
         </div>
       </div>
 
@@ -80,9 +80,13 @@
           <span>Lớp:</span>
           <select id="classFilter">
             <option value="ALL">Tất cả các lớp</option>
-            <option value="6">Lớp 6</option>
-            <option value="8">Lớp 8</option>
-            <option value="9">Lớp 9</option>
+            <option value="6A">Lớp 6A</option>
+            <option value="7A">Lớp 7A</option>
+            <option value="7B">Lớp 7B</option>
+            <option value="8A">Lớp 8A</option>
+            <option value="8B">Lớp 8B</option>
+            <option value="9A">Lớp 9A</option>
+            <option value="9B">Lớp 9B</option>
             <option value="10">Lớp 10</option>
             <option value="11">Lớp 11</option>
             <option value="12">Lớp 12</option>
@@ -167,9 +171,13 @@
           <label>Thêm buổi học:</label>
           <input type="date" id="newSessionDate" />
           <select id="newSessionClass">
-            <option value="6">Lớp 6</option>
-            <option value="8">Lớp 8</option>
-            <option value="9">Lớp 9</option>
+            <option value="6A">Lớp 6A</option>
+            <option value="7A">Lớp 7A</option>
+            <option value="7B">Lớp 7B</option>
+            <option value="8A">Lớp 8A</option>
+            <option value="8B">Lớp 8B</option>
+            <option value="9A">Lớp 9A</option>
+            <option value="9B">Lớp 9B</option>
             <option value="10">Lớp 10</option>
             <option value="11">Lớp 11</option>
             <option value="12">Lớp 12</option>
@@ -225,31 +233,17 @@
         <div class="card">
           <h3>💵 Đơn giá học phí mặc định (VNĐ / buổi)</h3>
           <p class="card-desc">Áp dụng cho toàn bộ học sinh của mỗi lớp (trừ học sinh có đơn giá riêng).</p>
-          <div class="two-col">
-            <div class="form-row">
-              <label>Lớp 6 (đ/buổi)</label>
-              <input type="number" id="rateClass6" step="5000" min="0" />
-            </div>
-            <div class="form-row">
-              <label>Lớp 8 (đ/buổi)</label>
-              <input type="number" id="rateClass8" step="5000" min="0" />
-            </div>
-            <div class="form-row">
-              <label>Lớp 9 (đ/buổi)</label>
-              <input type="number" id="rateClass9" step="5000" min="0" />
-            </div>
-            <div class="form-row">
-              <label>Lớp 10 (đ/buổi)</label>
-              <input type="number" id="rateClass10" step="5000" min="0" />
-            </div>
-            <div class="form-row">
-              <label>Lớp 11 (đ/buổi)</label>
-              <input type="number" id="rateClass11" step="5000" min="0" />
-            </div>
-            <div class="form-row">
-              <label>Lớp 12 (đ/buổi)</label>
-              <input type="number" id="rateClass12" step="5000" min="0" />
-            </div>
+          <div class="two-col" id="ratesContainer">
+            <div class="form-row"><label>Lớp 6A (đ/buổi)</label><input type="number" id="rateClass6A" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 7A (đ/buổi)</label><input type="number" id="rateClass7A" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 7B (đ/buổi)</label><input type="number" id="rateClass7B" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 8A (đ/buổi)</label><input type="number" id="rateClass8A" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 8B (đ/buổi)</label><input type="number" id="rateClass8B" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 9A (đ/buổi)</label><input type="number" id="rateClass9A" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 9B (đ/buổi)</label><input type="number" id="rateClass9B" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 10 (đ/buổi)</label><input type="number" id="rateClass10" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 11 (đ/buổi)</label><input type="number" id="rateClass11" step="5000" min="0" /></div>
+            <div class="form-row"><label>Lớp 12 (đ/buổi)</label><input type="number" id="rateClass12" step="5000" min="0" /></div>
           </div>
           <button class="btn btn-primary" id="btnSaveRates">Lưu đơn giá</button>
         </div>
@@ -357,9 +351,13 @@
           <div>
             <label>Lớp *</label>
             <select id="stuClass" required>
-              <option value="6">Lớp 6</option>
-              <option value="8">Lớp 8</option>
-              <option value="9">Lớp 9</option>
+              <option value="6A">Lớp 6A</option>
+              <option value="7A">Lớp 7A</option>
+              <option value="7B">Lớp 7B</option>
+              <option value="8A">Lớp 8A</option>
+              <option value="8B">Lớp 8B</option>
+              <option value="9A">Lớp 9A</option>
+              <option value="9B">Lớp 9B</option>
               <option value="10">Lớp 10</option>
               <option value="11">Lớp 11</option>
               <option value="12">Lớp 12</option>
@@ -406,12 +404,16 @@
         <div class="form-row">
           <label>Lớp mặc định (nếu dòng chỉ có tên)</label>
           <select id="bulkDefaultClass">
+            <option value="6A">Lớp 6A</option>
+            <option value="7A">Lớp 7A</option>
+            <option value="7B">Lớp 7B</option>
+            <option value="8A">Lớp 8A</option>
+            <option value="8B">Lớp 8B</option>
+            <option value="9A">Lớp 9A</option>
+            <option value="9B">Lớp 9B</option>
             <option value="10">Lớp 10</option>
             <option value="11">Lớp 11</option>
             <option value="12">Lớp 12</option>
-            <option value="6">Lớp 6</option>
-            <option value="8">Lớp 8</option>
-            <option value="9">Lớp 9</option>
           </select>
         </div>
         <div class="form-row">
