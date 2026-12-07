@@ -437,6 +437,8 @@
     return created;
   }
 
+  const expandedAttendanceClasses = new Set();
+
   function renderAttendance() {
     const month = getSelectedMonth();
     const selectedClass = getSelectedClass();
@@ -500,34 +502,73 @@
           .join("");
 
         const schedLabel = (WEEKLY_SCHEDULE[cls] || []).map((d) => DAY_LABELS[d]).join(", ");
+        const isOpen = selectedClass !== "ALL" || expandedAttendanceClasses.has(cls);
 
         return `
-          <div class="attendance-class-block">
-            <div class="attendance-class-header">
-              <h4>Lớp ${cls} (${classStudents.length} HS • ${sessions.length} buổi${schedLabel ? ` • Lịch: ${schedLabel}` : ""})</h4>
+          <div class="attendance-class-block ${isOpen ? "open" : ""}" data-cls="${cls}">
+            <div class="attendance-class-header" data-toggle-cls="${cls}">
+              <div>
+                <div class="attendance-class-title">
+                  <span class="att-chevron">▶</span>
+                  <span>Lớp ${cls}</span>
+                  <span class="badge badge-class">${classStudents.length} HS</span>
+                </div>
+                <div class="attendance-class-meta">${sessions.length} buổi${schedLabel ? ` • Lịch: ${schedLabel}` : ""}</div>
+              </div>
+              <div class="attendance-class-actions">
+                <button type="button" class="btn btn-outline btn-sm btn-att-add-stu" data-cls="${cls}" title="Thêm học sinh mới vào Lớp ${cls}">+ Thêm HS</button>
+              </div>
             </div>
-            <div class="table-wrap">
-              <table class="data-table att-table">
-                <thead>
-                  <tr>
-                    <th style="width:45px">STT</th>
-                    <th class="sticky-col">Họ và tên</th>
-                    ${headerCols}
-                    <th class="num">Tổng buổi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${sessions.length === 0
-            ? `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:16px;white-space:normal;">Chưa có buổi học nào trong tháng ${month} cho Lớp ${cls}. Bấm <strong>"📅 Tạo buổi theo lịch tháng"</strong> ở trên để tạo tự động.</td></tr>`
-            : rows
-          }
-                </tbody>
-              </table>
+            <div class="attendance-class-body">
+              <div class="table-wrap" style="border:none;border-radius:0;">
+                <table class="data-table att-table">
+                  <thead>
+                    <tr>
+                      <th style="width:45px">STT</th>
+                      <th class="sticky-col">Họ và tên</th>
+                      ${headerCols}
+                      <th class="num">Tổng buổi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${sessions.length === 0
+              ? `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:16px;white-space:normal;">Chưa có buổi học nào trong tháng ${month} cho Lớp ${cls}. Bấm <strong>"📅 Tạo buổi theo lịch tháng"</strong> ở trên để tạo tự động.</td></tr>`
+              : rows
+            }
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         `;
       })
       .join("");
+
+    // Bind toggle open/collapse class block
+    container.querySelectorAll("[data-toggle-cls]").forEach((hdr) => {
+      hdr.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        const cls = hdr.dataset.toggleCls;
+        const block = hdr.closest(".attendance-class-block");
+        if (block.classList.contains("open")) {
+          expandedAttendanceClasses.delete(cls);
+          block.classList.remove("open");
+        } else {
+          expandedAttendanceClasses.add(cls);
+          block.classList.add("open");
+        }
+      });
+    });
+
+    // Bind quick + Thêm HS inside attendance class header
+    container.querySelectorAll(".btn-att-add-stu").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const cls = btn.dataset.cls;
+        expandedAttendanceClasses.add(cls);
+        openStudentModal(null, cls);
+      });
+    });
 
     // Bind checkboxes
     container.querySelectorAll(".att-checkbox").forEach((cb) => {
@@ -683,7 +724,7 @@
     $("#paymentModal").classList.add("open");
   }
 
-  function openStudentModal(studentId = null) {
+  function openStudentModal(studentId = null, defaultClass = null) {
     if (studentId) {
       const stu = state.students.find((s) => s.id === studentId);
       if (!stu) return;
@@ -699,7 +740,7 @@
       $("#studentModalTitle").textContent = "Thêm học sinh mới";
       $("#stuId").value = "";
       $("#stuName").value = "";
-      $("#stuClass").value = getSelectedClass() !== "ALL" ? getSelectedClass() : "6";
+      $("#stuClass").value = defaultClass || (getSelectedClass() !== "ALL" ? getSelectedClass() : "6A");
       $("#stuPhone").value = "";
       $("#stuCustomRate").value = "";
       $("#stuActive").value = "true";

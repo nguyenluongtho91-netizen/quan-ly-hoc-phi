@@ -473,14 +473,68 @@ body {
 }
 
 .attendance-class-block {
-  margin-bottom: 24px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
 }
 
 .attendance-class-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  cursor: pointer;
+  user-select: none;
+}
+
+.attendance-class-header:hover {
+  background: #f1f5f9;
+}
+
+.attendance-class-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.attendance-class-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.attendance-class-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.attendance-class-body {
+  display: none;
+  border-top: 1px solid var(--border);
+}
+
+.attendance-class-block.open .attendance-class-body {
+  display: block;
+}
+
+.attendance-class-block.open .att-chevron {
+  transform: rotate(90deg);
+}
+
+.att-chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+  color: var(--primary);
 }
 
 .session-th {
