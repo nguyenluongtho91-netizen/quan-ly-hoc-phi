@@ -8,8 +8,8 @@ window.DEFAULT_APP_DATA = {
       "11": 80000,
       "12": 90000
     },
-    sheetsUrl: "",
-    autoSync: false
+    sheetsUrl: "https://script.google.com/macros/s/AKfycbyF7nWZK8ugBW3BUveCONYEFq5hnhWnNPkszyv7yOBOwhRygNMaldXz78Gh8sXUvhYxiA/exec",
+    autoSync: true
   },
   students: [
     // LỚP 6 (15 học sinh)

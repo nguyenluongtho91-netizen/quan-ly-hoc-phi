@@ -14,8 +14,13 @@
             s.name = "Dương Thị Hiền Thương";
           }
         }
+        const cfg = { ...DEFAULT_APP_DATA.config, ...(parsed.config || {}) };
+        if (!cfg.sheetsUrl && DEFAULT_APP_DATA.config.sheetsUrl) {
+          cfg.sheetsUrl = DEFAULT_APP_DATA.config.sheetsUrl;
+          cfg.autoSync = true;
+        }
         return {
-          config: { ...DEFAULT_APP_DATA.config, ...(parsed.config || {}) },
+          config: cfg,
           students,
           sessions: parsed.sessions || {},
           tuition: parsed.tuition || {}
@@ -55,7 +60,7 @@
         await navigator.clipboard.writeText(text);
         return true;
       }
-    } catch (_) {}
+    } catch (_) { }
     try {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -256,10 +261,10 @@
           r.status === "PAID"
             ? `<span class="badge badge-paid">Đã đóng</span>`
             : r.status === "PARTIAL"
-            ? `<span class="badge badge-partial">Còn nợ</span>`
-            : r.status === "PENDING"
-            ? `<span class="badge badge-inactive">Chưa có buổi</span>`
-            : `<span class="badge badge-unpaid">Chưa đóng</span>`;
+              ? `<span class="badge badge-partial">Còn nợ</span>`
+              : r.status === "PENDING"
+                ? `<span class="badge badge-inactive">Chưa có buổi</span>`
+                : `<span class="badge badge-unpaid">Chưa đóng</span>`;
 
         const payInfo = r.amountPaid > 0 ? `${r.method || "—"}<br><small style="color:#64748b">${r.paidDate || ""}</small>` : "—";
 
