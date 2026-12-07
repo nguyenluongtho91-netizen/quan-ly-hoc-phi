@@ -778,12 +778,17 @@ body {
   .tuition-table tr {
     background: #fff;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    border-left: 4px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
-  /* Chế độ gọn trên điện thoại: mặc định ẩn bớt các dòng phụ, chỉ hiện Tên + Lớp + Tiền + Trạng thái + Nút */
+  .tuition-table tr.status-paid { border-left-color: var(--green); }
+  .tuition-table tr.status-unpaid { border-left-color: var(--red); }
+  .tuition-table tr.status-partial { border-left-color: var(--amber); }
+
+  /* Chế độ gọn trên điện thoại: hiện Tên + Lớp (dòng 1), Tiền + Trạng thái (dòng 2), Nút (dòng 3) */
   .tuition-table tr.compact-row td {
     display: none;
   }
@@ -795,6 +800,41 @@ body {
   }
   .tuition-table tr.compact-row {
     cursor: pointer;
+  }
+  .tuition-table td[data-label="Họ và tên"]::before {
+    display: none;
+  }
+  .tuition-table td[data-label="Họ và tên"] {
+    text-align: left !important;
+    font-size: 15px;
+    padding-top: 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .tuition-table td[data-label="Họ và tên"] > div {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .toolbar-right .btn {
+    justify-content: center;
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  .search-box {
+    width: 100%;
+  }
+  .search-box input[type="text"],
+  .search-box select {
+    width: 100%;
   }
   .tuition-table td {
     display: flex;

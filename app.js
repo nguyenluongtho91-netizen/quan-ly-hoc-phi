@@ -273,11 +273,11 @@
 
         const payInfo = r.amountPaid > 0 ? `${r.method || "—"}<br><small style="color:#64748b">${r.paidDate || ""}</small>` : "—";
 
-        const rowClass = search ? "" : "compact-row";
+        const rowClass = (search ? "" : "compact-row") + " status-" + r.status.toLowerCase();
         return `
           <tr class="${rowClass}" data-sid="${s.id}">
             <td data-label="STT">${idx + 1}</td>
-            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong> <span class="badge badge-class" style="margin-left:4px">${s.className}</span>${r.note ? `<br><small style="color:#64748b">${escapeHtml(r.note)}</small>` : ""}</td>
+            <td data-label="Họ và tên"><div><span><strong>${escapeHtml(s.name)}</strong>${r.note ? `<br><small style="color:#64748b;font-weight:400">${escapeHtml(r.note)}</small>` : ""}</span><span class="badge badge-class">${s.className}</span></div></td>
             <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
             <td data-label="Số buổi" class="num">
               <div class="session-stepper">
@@ -535,7 +535,7 @@
         return `
           <tr class="${rowClass}">
             <td data-label="STT">${idx + 1}</td>
-            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong> <span class="badge badge-class" style="margin-left:4px">${s.className}</span></td>
+            <td data-label="Họ và tên"><div><strong>${escapeHtml(s.name)}</strong><span class="badge badge-class">${s.className}</span></div></td>
             <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
             <td data-label="SĐT Phụ huynh">${escapeHtml(s.phone || "—")}</td>
             <td data-label="Đơn giá" class="num">${s.customRate === 0 ? "Miễn HP" : s.customRate ? formatVND(s.customRate) : "Theo lớp"}</td>
