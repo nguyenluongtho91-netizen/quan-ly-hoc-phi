@@ -1,10 +1,10 @@
-const CACHE_NAME = "hoc-phi-v12";
+const CACHE_NAME = "hoc-phi-v13";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./data.js",
-  "./app.js",
+  "./style.css?v=13",
+  "./data.js?v=13",
+  "./app.js?v=13",
   "./icon-192.png",
   "./icon-512.png",
   "./manifest.json"
@@ -26,6 +26,6 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || e.request.url.includes("script.google.com")) return;
   e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
+    fetch(e.request, { cache: "no-store" }).catch(() => caches.match(e.request))
   );
 });

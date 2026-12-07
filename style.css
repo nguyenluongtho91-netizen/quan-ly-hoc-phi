@@ -727,13 +727,24 @@ body {
   }
   .global-filters {
     width: 100%;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
     gap: 8px;
   }
   .filter-item {
-    flex: 1;
-    justify-content: space-between;
-    padding: 6px 10px;
+    justify-content: center;
+    padding: 6px 8px;
     font-size: 12px;
+    gap: 5px;
+    min-width: 0;
+  }
+  .filter-item span {
+    display: none;
+  }
+  .filter-item select {
+    padding: 4px 4px;
+    font-size: 12px;
+    min-width: 0;
   }
   .summary-grid {
     grid-template-columns: repeat(2, 1fr) !important;
