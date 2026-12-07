@@ -240,9 +240,14 @@
   function renderTuitionTable() {
     const month = getSelectedMonth();
     const search = ($("#tuitionSearch").value || "").trim().toLowerCase();
+    const searchNoAccent = removeAccents(search);
     const statusFilter = $("#tuitionStatusFilter").value;
     const students = getFilteredStudents(false).filter((s) => {
-      if (search && !s.name.toLowerCase().includes(search)) return false;
+      if (search) {
+        const nameLower = s.name.toLowerCase();
+        const nameNoAccent = removeAccents(s.name);
+        if (!nameLower.includes(search) && !nameNoAccent.includes(searchNoAccent)) return false;
+      }
       const r = getTuitionRecord(month, s);
       if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
       return true;
@@ -268,10 +273,11 @@
 
         const payInfo = r.amountPaid > 0 ? `${r.method || "—"}<br><small style="color:#64748b">${r.paidDate || ""}</small>` : "—";
 
+        const rowClass = search ? "" : "compact-row";
         return `
-          <tr>
+          <tr class="${rowClass}" data-sid="${s.id}">
             <td data-label="STT">${idx + 1}</td>
-            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong>${r.note ? `<br><small style="color:#64748b">${escapeHtml(r.note)}</small>` : ""}</td>
+            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong> <span class="badge badge-class" style="margin-left:4px">${s.className}</span>${r.note ? `<br><small style="color:#64748b">${escapeHtml(r.note)}</small>` : ""}</td>
             <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
             <td data-label="Số buổi" class="num">
               <div class="session-stepper">
@@ -298,6 +304,14 @@
         `;
       })
       .join("");
+
+    // Chạm vào dòng gọn trên điện thoại để mở rộng / thu gọn thẻ chi tiết
+    tbody.querySelectorAll("tr.compact-row").forEach((tr) => {
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("button, input")) return;
+        tr.classList.toggle("compact-row");
+      });
+    });
 
     // Bind inline session change & +/- stepper buttons
     tbody.querySelectorAll(".inline-session-input").forEach((inp) => {
@@ -504,18 +518,24 @@
   function renderStudentsTable() {
     const showInactive = $("#showInactiveStudents").checked;
     const search = ($("#studentSearch").value || "").trim().toLowerCase();
+    const searchNoAccent = removeAccents(search);
     const students = getFilteredStudents(showInactive).filter((s) => {
       if (!search) return true;
-      return s.name.toLowerCase().includes(search) || (s.phone || "").toLowerCase().includes(search);
+      return (
+        s.name.toLowerCase().includes(search) ||
+        removeAccents(s.name).includes(searchNoAccent) ||
+        (s.phone || "").toLowerCase().includes(search)
+      );
     });
 
     const tbody = $("#studentsTableBody");
     tbody.innerHTML = students
       .map((s, idx) => {
+        const rowClass = search ? "" : "compact-row";
         return `
-          <tr>
+          <tr class="${rowClass}">
             <td data-label="STT">${idx + 1}</td>
-            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong></td>
+            <td data-label="Họ và tên"><strong>${escapeHtml(s.name)}</strong> <span class="badge badge-class" style="margin-left:4px">${s.className}</span></td>
             <td data-label="Lớp"><span class="badge badge-class">Lớp ${s.className}</span></td>
             <td data-label="SĐT Phụ huynh">${escapeHtml(s.phone || "—")}</td>
             <td data-label="Đơn giá" class="num">${s.customRate === 0 ? "Miễn HP" : s.customRate ? formatVND(s.customRate) : "Theo lớp"}</td>
@@ -528,6 +548,13 @@
         `;
       })
       .join("");
+
+    tbody.querySelectorAll("tr.compact-row").forEach((tr) => {
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("button, input")) return;
+        tr.classList.toggle("compact-row");
+      });
+    });
 
     tbody.querySelectorAll(".btn-edit-stu").forEach((btn) => {
       btn.addEventListener("click", () => openStudentModal(btn.dataset.sid));
@@ -747,6 +774,15 @@
     a.click();
     URL.revokeObjectURL(url);
     showToast(`Đã xuất file HOC_PHI_THANG_${month}.csv`, "success");
+  }
+
+  function removeAccents(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLowerCase();
   }
 
   function escapeHtml(str) {
