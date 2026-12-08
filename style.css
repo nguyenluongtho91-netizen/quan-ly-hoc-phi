@@ -32,7 +32,7 @@ body {
 }
 
 .app-shell {
-  max-width: 1320px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 16px 20px 48px;
 }
@@ -414,6 +414,30 @@ body {
 .badge-unpaid { background: var(--red-bg); color: var(--red); }
 .badge-inactive { background: #e2e8f0; color: var(--muted); }
 .badge-class { background: var(--blue-bg); color: var(--primary); }
+
+.tuition-table th,
+.tuition-table td {
+  padding: 8px 8px;
+  font-size: 13px;
+}
+
+@media (min-width: 769px) {
+  .tuition-table th:last-child,
+  .tuition-table td:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--surface);
+    box-shadow: -4px 0 8px rgba(15, 23, 42, 0.05);
+    z-index: 1;
+  }
+  .tuition-table thead th:last-child {
+    background: #f8fafc;
+    z-index: 2;
+  }
+  .tuition-table tbody tr:hover td:last-child {
+    background: #f8fafc;
+  }
+}
 
 .inline-session-input {
   width: 48px;

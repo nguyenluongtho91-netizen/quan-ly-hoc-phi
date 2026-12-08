@@ -290,6 +290,8 @@
 
   function renderTuitionTable() {
     const month = getSelectedMonth();
+    const tableWrap = $("#panel-tuition .table-wrap");
+    const prevScrollLeft = tableWrap ? tableWrap.scrollLeft : 0;
     const search = ($("#tuitionSearch").value || "").trim().toLowerCase();
     const searchNoAccent = removeAccents(search);
     const statusFilter = $("#tuitionStatusFilter").value;
@@ -366,6 +368,7 @@
 
     // Bind inline session change & +/- stepper buttons
     tbody.querySelectorAll(".inline-session-input").forEach((inp) => {
+      inp.addEventListener("wheel", (e) => e.target.blur(), { passive: true });
       inp.addEventListener("change", (e) => {
         const sid = e.target.dataset.sid;
         const val = Math.max(0, parseInt(e.target.value, 10) || 0);
@@ -435,6 +438,8 @@
     tbody.querySelectorAll(".btn-open-pay").forEach((btn) => {
       btn.addEventListener("click", () => openPaymentModal(btn.dataset.sid));
     });
+
+    if (tableWrap) tableWrap.scrollLeft = prevScrollLeft;
   }
 
   const ALL_CLASSES = ["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"];
@@ -493,6 +498,16 @@
   function renderAttendance() {
     const month = getSelectedMonth();
     const selectedClass = getSelectedClass();
+    const container = $("#attendanceContainer");
+
+    // Lưu vị trí cuộn ngang của từng lớp (tránh bị nhảy về Buổi 1 khi điểm danh Buổi 5, 6...)
+    const savedScrollLeft = {};
+    container.querySelectorAll(".attendance-class-block").forEach((block) => {
+      const cls = block.dataset.cls;
+      const wrap = block.querySelector(".table-wrap");
+      if (cls && wrap) savedScrollLeft[cls] = wrap.scrollLeft;
+    });
+
     const classesToShow =
       selectedClass === "ALL"
         ? ALL_CLASSES.filter(
@@ -501,7 +516,6 @@
             (state.sessions[month] && state.sessions[month][cls] && state.sessions[month][cls].length > 0)
         )
         : [selectedClass];
-    const container = $("#attendanceContainer");
 
     container.innerHTML = classesToShow
       .map((cls) => {
@@ -643,7 +657,14 @@
         saveState();
         renderSummary();
         renderTuitionTable();
-        renderAttendance();
+
+        // Cập nhật trực tiếp số Tổng buổi trên dòng hiện tại, không vẽ lại bảng để giữ nguyên vị trí cuộn
+        const row = e.target.closest("tr");
+        if (row) {
+          const totalCount = row.querySelectorAll(".att-checkbox:checked").length;
+          const totalCell = row.querySelector("td.num strong");
+          if (totalCell) totalCell.textContent = totalCount;
+        }
       });
     });
 
@@ -680,6 +701,15 @@
         renderTuitionTable();
         renderAttendance();
       });
+    });
+
+    // Khôi phục vị trí cuộn ngang của từng lớp
+    container.querySelectorAll(".attendance-class-block").forEach((block) => {
+      const cls = block.dataset.cls;
+      const wrap = block.querySelector(".table-wrap");
+      if (cls && wrap && typeof savedScrollLeft[cls] === "number") {
+        wrap.scrollLeft = savedScrollLeft[cls];
+      }
     });
   }
 
