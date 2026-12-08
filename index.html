@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <div class="app-shell">
@@ -25,7 +25,7 @@
         <div class="brand-icon">₫</div>
         <div>
           <h1>Quản Lý Học Phí</h1>
-          <p class="subtitle">Lớp Toán & Hóa Thầy Nguyễn Lương Thọ • Khối 6 – 12 • v24</p>
+          <p class="subtitle">Lớp Toán & Hóa Thầy Nguyễn Lương Thọ • Khối 6 – 12 • v25</p>
         </div>
       </div>
 
@@ -481,10 +481,12 @@
           </div>
         </div>
         <div class="form-row">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;">
-            <input type="checkbox" id="schedRegenMonth" checked style="width:auto;" />
-            <span>Tự động cập nhật lại các buổi trống (chưa điểm danh) của tháng đang xem</span>
-          </label>
+          <label>Áp dụng cho tháng đang xem</label>
+          <select id="schedApplyMode">
+            <option value="remap">Đổi toàn bộ ngày học tháng này sang lịch mới (giữ nguyên điểm danh theo thứ tự buổi)</option>
+            <option value="emptyOnly">Chỉ đổi các buổi chưa điểm danh (giữ nguyên ngày các buổi đã tick)</option>
+            <option value="futureOnly">Không đổi tháng này (chỉ áp dụng khi tạo tháng mới)</option>
+          </select>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" data-close="scheduleModal">Hủy</button>
@@ -496,8 +498,8 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="data.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="data.js?v=25"></script>
+  <script src="app.js?v=25"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {

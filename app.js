@@ -793,7 +793,7 @@
         $$("#weekdayPicker input[type=checkbox]").forEach((cb) => {
           cb.checked = curDays.includes(parseInt(cb.value, 10));
         });
-        $("#schedRegenMonth").checked = true;
+        $("#schedApplyMode").value = "remap";
         $("#scheduleModal").classList.add("open");
       });
     });
@@ -1543,30 +1543,39 @@
       if (!state.config.schedules) state.config.schedules = {};
       state.config.schedules[cls] = days;
 
-      if ($("#schedRegenMonth").checked) {
+      const mode = $("#schedApplyMode").value;
+      if (mode !== "futureOnly") {
         const month = getSelectedMonth();
         if (!state.sessions[month]) state.sessions[month] = {};
-        const existing = state.sessions[month][cls] || [];
-        // Giữ lại các buổi đã có người điểm danh; tạo mới các buổi trống theo lịch mới
-        const kept = existing.filter((s) => Array.isArray(s.presentIds) && s.presentIds.length > 0);
-        state.sessions[month][cls] = kept;
+        const existing = (state.sessions[month][cls] || []).slice().sort((a, b) => a.date.localeCompare(b.date));
 
         const [yStr, mStr] = month.split("-");
         const year = parseInt(yStr, 10);
         const monthIdx = parseInt(mStr, 10) - 1;
+        const newDates = [];
         const d = new Date(year, monthIdx, 1);
         while (d.getMonth() === monthIdx) {
           if (days.includes(d.getDay())) {
-            const iso = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-            if (!state.sessions[month][cls].some((s) => s.date === iso)) {
-              state.sessions[month][cls].push({
-                id: `S_${cls}_${iso}`,
-                date: iso,
-                presentIds: []
-              });
-            }
+            newDates.push(`${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
           }
           d.setDate(d.getDate() + 1);
+        }
+
+        if (mode === "remap") {
+          state.sessions[month][cls] = newDates.map((iso, idx) => ({
+            id: `S_${cls}_${iso}`,
+            date: iso,
+            presentIds: existing[idx] && Array.isArray(existing[idx].presentIds) ? existing[idx].presentIds : []
+          }));
+        } else {
+          // emptyOnly: giữ các buổi đã tick, tạo mới các buổi trống theo lịch mới
+          const kept = existing.filter((s) => Array.isArray(s.presentIds) && s.presentIds.length > 0);
+          for (const iso of newDates) {
+            if (!kept.some((s) => s.date === iso)) {
+              kept.push({ id: `S_${cls}_${iso}`, date: iso, presentIds: [] });
+            }
+          }
+          state.sessions[month][cls] = kept;
         }
       }
 
