@@ -154,7 +154,79 @@
   function buildThankYouMessage(student, month, amountPaid) {
     const mVN = formatMonthVN(month);
     const amountText = amountPaid > 0 ? ` (số tiền: ${formatVND(amountPaid)})` : "";
-    return `Chào phụ huynh, thầy đã nhận được học phí tháng ${mVN} của cháu ${student.name}${amountText}. Cảm ơn phụ huynh nhé!`;
+    return `Thầy chào quý phụ huynh ạ!\nThầy xác nhận đã nhận được học phí tháng ${mVN} của cháu ${student.name} (Lớp ${student.className})${amountText}.\nThầy trân trọng cảm ơn quý phụ huynh!`;
+  }
+
+  function buildTuitionNoticeMessage(student, selectedMonth) {
+    // Gom các tháng còn nợ/chưa đóng của học sinh (sắp xếp từ cũ đến mới)
+    const monthsSet = new Set([
+      selectedMonth,
+      ...Object.keys(state.sessions || {}),
+      ...Object.keys(state.tuition || {})
+    ]);
+    const months = Array.from(monthsSet).filter(Boolean).sort();
+
+    const unpaidItems = [];
+    for (const m of months) {
+      const rec = getTuitionRecord(m, student);
+      if (rec.remaining > 0) {
+        unpaidItems.push({ month: m, rec });
+      }
+    }
+
+    if (unpaidItems.length === 0) {
+      const curRec = getTuitionRecord(selectedMonth, student);
+      unpaidItems.push({ month: selectedMonth, rec: curRec });
+    }
+
+    const totalRemaining = unpaidItems.reduce((sum, item) => sum + item.rec.remaining, 0);
+
+    // Xác định môn học từ ghi chú (nếu có)
+    const noteRaw = String(student.note || "");
+    const subjectMatches = [];
+    if (/toán/i.test(noteRaw)) subjectMatches.push("Toán");
+    if (/hóa|hoá/i.test(noteRaw)) subjectMatches.push("Hóa");
+    const subjectPart = subjectMatches.length > 0 ? ` – Môn ${subjectMatches.join(" & ")}` : "";
+
+    const monthLines = unpaidItems
+      .map(({ month, rec }) => {
+        const mNum = parseInt((month.split("-")[1] || "0"), 10);
+        const yNum = month.split("-")[0] || "";
+        const mLabel = mNum && yNum ? `Tháng ${mNum}/${yNum}` : month;
+        const sessText = rec.sessions > 0 ? ` (${rec.sessions} buổi)` : "";
+        return `• ${mLabel}${sessText}: ${formatVND(rec.remaining)}`;
+      })
+      .join("\n");
+
+    const now = new Date();
+    const due = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const startStr = `${now.getDate()}/${now.getMonth() + 1}`;
+    const endStr = `${due.getDate()}/${due.getMonth() + 1}/${due.getFullYear()}`;
+
+    const totalLine =
+      unpaidItems.length > 1
+        ? `\n👉 Tổng cộng cần đóng: ${formatVND(totalRemaining)}`
+        : "";
+
+    return [
+      "Thầy chào quý phụ huynh ạ!",
+      "",
+      `Thầy xin gửi thông báo học phí của cháu ${student.name} (Lớp ${student.className}${subjectPart}):`,
+      monthLines + totalLine,
+      "",
+      `⏰ Thời gian hoàn thành học phí: Từ ngày ${startStr} đến hết ngày ${endStr}.`,
+      "💳 Hình thức thanh toán: Chuyển khoản ngân hàng",
+      "",
+      "🏦 Thông tin tài khoản:",
+      "• Số tài khoản: 1070493932",
+      "• Chủ tài khoản: HKD Nguyễn Lương Thọ",
+      "• Ngân hàng: Vietcombank",
+      `• Nội dung CK: ${student.name} Lop ${student.className}`,
+      "",
+      "Sau khi chuyển khoản, quý phụ huynh vui lòng gửi ảnh giao dịch qua Zalo để thầy kiểm tra và xác nhận ạ.",
+      "",
+      "Thầy trân trọng cảm ơn quý phụ huynh!"
+    ].join("\n");
   }
 
   async function copyTextToClipboard(text) {
@@ -473,16 +545,26 @@
       });
     });
 
-    // Bind copy message button
+    // Bind copy message button (Chưa đóng/Còn nợ -> thông báo đóng học phí; Đã đóng -> cảm ơn)
     tbody.querySelectorAll(".btn-copy-msg").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const sid = btn.dataset.sid;
         const stu = state.students.find((x) => x.id === sid);
         if (!stu) return;
         const r = getTuitionRecord(month, stu);
-        const msg = buildThankYouMessage(stu, month, r.amountPaid || r.expected);
+        const isPaid = r.status === "PAID" && r.remaining === 0;
+        const msg = isPaid
+          ? buildThankYouMessage(stu, month, r.amountPaid)
+          : buildTuitionNoticeMessage(stu, month);
         const copied = await copyTextToClipboard(msg);
-        showToast(copied ? `📋 Đã copy: "${msg}"` : "Không thể copy tự động!", copied ? "success" : "error");
+        showToast(
+          copied
+            ? isPaid
+              ? `📋 Đã copy tin nhắn cảm ơn của ${stu.name}!`
+              : `📋 Đã copy thông báo học phí của ${stu.name}!`
+            : "Không thể copy tự động!",
+          copied ? "success" : "error"
+        );
       });
     });
 
