@@ -1322,6 +1322,7 @@
     // Tuition filters
     $("#tuitionSearch").addEventListener("input", renderTuitionTable);
     $("#tuitionStatusFilter").addEventListener("change", renderTuitionTable);
+    $("#btnAddStudentTuition").addEventListener("click", () => openStudentModal());
     $("#btnExportCSV").addEventListener("click", exportTuitionCSV);
     $("#btnRecalcFromAttendance").addEventListener("click", () => {
       const month = getSelectedMonth();
