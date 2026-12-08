@@ -1562,11 +1562,33 @@
         }
 
         if (mode === "remap") {
-          state.sessions[month][cls] = newDates.map((iso, idx) => ({
-            id: `S_${cls}_${iso}`,
-            date: iso,
-            presentIds: existing[idx] && Array.isArray(existing[idx].presentIds) ? existing[idx].presentIds : []
-          }));
+          const byDate = new Map(existing.map((s) => [s.date, s]));
+          const unmatchedChecked = existing.filter(
+            (s) => !newDates.includes(s.date) && Array.isArray(s.presentIds) && s.presentIds.length > 0
+          );
+          const hasAnyMatchedChecked = newDates.some((iso) => {
+            const s = byDate.get(iso);
+            return s && Array.isArray(s.presentIds) && s.presentIds.length > 0;
+          });
+
+          let fallbackIdx = 0;
+          state.sessions[month][cls] = newDates.map((iso) => {
+            const exact = byDate.get(iso);
+            if (exact) {
+              return {
+                id: `S_${cls}_${iso}`,
+                date: iso,
+                presentIds: Array.isArray(exact.presentIds) ? exact.presentIds : []
+              };
+            }
+            // Nếu chưa có buổi nào khớp ngày được tick, chuyển điểm danh theo thứ tự từ lịch cũ sang
+            const fb = !hasAnyMatchedChecked ? unmatchedChecked[fallbackIdx++] : null;
+            return {
+              id: `S_${cls}_${iso}`,
+              date: iso,
+              presentIds: fb && Array.isArray(fb.presentIds) ? fb.presentIds : []
+            };
+          });
         } else {
           // emptyOnly: giữ các buổi đã tick, tạo mới các buổi trống theo lịch mới
           const kept = existing.filter((s) => Array.isArray(s.presentIds) && s.presentIds.length > 0);
