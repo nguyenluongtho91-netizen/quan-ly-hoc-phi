@@ -1,5 +1,56 @@
 (() => {
   const STORAGE_KEY = "thay_tho_hoc_phi_v1";
+  const PENDING_SYNC_KEY = "thay_tho_hoc_phi_pending_v1";
+
+  let syncDebounceTimer = null;
+  let isPushing = false;
+  let pushQueued = false;
+  let isPulling = false;
+  let lastSyncedPayloadHash = "";
+  let lastErrorToastAt = 0;
+
+  function hasPendingSync() {
+    return localStorage.getItem(PENDING_SYNC_KEY) === "1";
+  }
+
+  function setPendingSync(flag) {
+    if (flag) {
+      localStorage.setItem(PENDING_SYNC_KEY, "1");
+    } else {
+      localStorage.removeItem(PENDING_SYNC_KEY);
+    }
+  }
+
+  function getPayloadSnapshot() {
+    return {
+      config: { rates: state.config.rates },
+      students: state.students,
+      sessions: state.sessions,
+      tuition: state.tuition
+    };
+  }
+
+  function computePayloadHash(payload) {
+    return JSON.stringify({
+      rates: (payload.config && payload.config.rates) || {},
+      students: payload.students || [],
+      sessions: payload.sessions || {},
+      tuition: payload.tuition || {}
+    });
+  }
+
+  function scheduleAutoPush() {
+    setPendingSync(true);
+    const dot = $("#syncStatusBadge .dot");
+    const txt = $("#syncStatusText");
+    if (dot) dot.className = "dot syncing";
+    if (txt) txt.textContent = "Đang chờ đồng bộ...";
+    if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      pushToGoogleSheets(true);
+    }, 700);
+  }
 
   let state = loadState();
 
@@ -35,7 +86,7 @@
   function saveState(triggerAutoSync = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (triggerAutoSync && state.config.autoSync && state.config.sheetsUrl) {
-      pushToGoogleSheets(true);
+      scheduleAutoPush();
     }
   }
 
@@ -758,23 +809,27 @@
       if (!silent) showToast("Chưa nhập Web App URL trong tab Cài đặt!", "error");
       return;
     }
+    if (isPushing) {
+      pushQueued = true;
+      return;
+    }
+
+    isPushing = true;
+    pushQueued = false;
     const dot = $("#syncStatusBadge .dot");
     dot.className = "dot syncing";
     $("#syncStatusText").textContent = "Đang đồng bộ...";
 
     try {
+      const payload = getPayloadSnapshot();
+      const payloadHash = computePayloadHash(payload);
       const res = await fetch(url, {
         method: "POST",
         credentials: "omit",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "syncAll",
-          payload: {
-            config: { rates: state.config.rates },
-            students: state.students,
-            sessions: state.sessions,
-            tuition: state.tuition
-          }
+          payload
         })
       });
       const text = await res.text();
@@ -783,37 +838,72 @@
       }
       const data = JSON.parse(text);
       if (data.status === "ok") {
-        dot.className = "dot online";
-        $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
+        lastSyncedPayloadHash = payloadHash;
+        if (!pushQueued) {
+          setPendingSync(false);
+          dot.className = "dot online";
+          $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
+        }
         if (!silent) showToast("Đã đồng bộ dữ liệu lên Google Sheets!", "success");
       } else {
         throw new Error(data.message || "Lỗi đồng bộ");
       }
     } catch (err) {
+      setPendingSync(true);
       dot.className = "dot offline";
       $("#syncStatusText").textContent = "Lỗi đồng bộ Sheets";
-      if (!silent) showToast("Không thể đồng bộ: " + err.message, "error");
+      const msg = String(err && err.message ? err.message : err);
+      const now = Date.now();
+      if (!silent) {
+        showToast("Không thể đồng bộ: " + msg, "error");
+      } else if (now - lastErrorToastAt > 30000 && (msg.includes("50000") || msg.includes("URL Google Sheets"))) {
+        lastErrorToastAt = now;
+        showToast("Đồng bộ Sheets lỗi: " + msg, "error");
+      }
+    } finally {
+      isPushing = false;
+      if (pushQueued) {
+        pushQueued = false;
+        pushToGoogleSheets(true);
+      }
     }
   }
 
-  async function pullFromGoogleSheets(silent = false) {
+  async function pullFromGoogleSheets(silent = false, options = {}) {
     const url = (state.config.sheetsUrl || "").trim();
     if (!url) {
       if (!silent) showToast("Chưa nhập Web App URL trong tab Cài đặt!", "error");
       return;
     }
+    if (isPulling || isPushing) return;
+    if (silent && hasPendingSync()) {
+      pushToGoogleSheets(true);
+      return;
+    }
+
+    isPulling = true;
     const dot = $("#syncStatusBadge .dot");
-    dot.className = "dot syncing";
-    $("#syncStatusText").textContent = "Đang tải từ Sheets...";
+    if (!silent || options.isInitial) {
+      dot.className = "dot syncing";
+      $("#syncStatusText").textContent = "Đang tải từ Sheets...";
+    }
 
     try {
-      const res = await fetch(`${url}?action=getAll`, { credentials: "omit" });
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}action=getAll&_t=${Date.now()}`, { credentials: "omit" });
       const text = await res.text();
       if (text.trim().startsWith("<")) {
         throw new Error("URL Google Sheets chưa đúng (hãy kiểm tra lại link /exec trong Cài đặt).");
       }
       const data = JSON.parse(text);
       if (data.status === "ok" && data.payload) {
+        const remoteHash = computePayloadHash(data.payload);
+        if (silent && lastSyncedPayloadHash && remoteHash === lastSyncedPayloadHash) {
+          dot.className = "dot online";
+          $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
+          return;
+        }
+
         if (data.payload.config && data.payload.config.rates) {
           state.config.rates = data.payload.config.rates;
         }
@@ -822,26 +912,36 @@
         }
         if (data.payload.sessions) state.sessions = data.payload.sessions;
         if (data.payload.tuition) state.tuition = data.payload.tuition;
+
+        // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
         generateSessionsForMonth(getCurrentMonth(), true);
         saveState(false);
-        // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
-      saveState(false);
-    }
+        lastSyncedPayloadHash = computePayloadHash(getPayloadSnapshot());
 
-    renderAll();
+        renderAll();
         dot.className = "dot online";
         $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
-        if (!silent) showToast("Đã tải dữ liệu mới nhất từ Google Sheets!", "success");
+        if (!silent) {
+          showToast("Đã tải dữ liệu mới nhất từ Google Sheets!", "success");
+        } else if (!options.isInitial) {
+          showToast("Đã tự động cập nhật dữ liệu mới!", "success");
+        }
       } else {
         dot.className = "dot online";
         $("#syncStatusText").textContent = "Đã kết nối Google Sheets";
+        if (silent && state.config.autoSync && state.students && state.students.length > 0) {
+          isPulling = false;
+          pushToGoogleSheets(true);
+          return;
+        }
         if (!silent) showToast("Google Sheets chưa có dữ liệu, hãy bấm Đồng bộ lên Sheets.", "error");
       }
     } catch (err) {
       dot.className = "dot offline";
       $("#syncStatusText").textContent = "Lỗi tải từ Sheets";
       if (!silent) showToast("Lỗi tải dữ liệu: " + err.message, "error");
+    } finally {
+      isPulling = false;
     }
   }
 
@@ -1245,8 +1345,44 @@
 
     renderAll();
     if (state.config.sheetsUrl) {
-      pullFromGoogleSheets(true);
+      if (hasPendingSync() && state.config.autoSync) {
+        pushToGoogleSheets(true);
+      } else {
+        pullFromGoogleSheets(true, { isInitial: true });
+      }
     }
+
+    // Tự động đồng bộ 2 chiều khi chuyển tab/mở lại app trên điện thoại hoặc máy tính
+    const syncOnResume = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!state.config.autoSync || !state.config.sheetsUrl) return;
+      if (hasPendingSync()) {
+        pushToGoogleSheets(true);
+      } else if (!document.querySelector(".modal-backdrop.open")) {
+        pullFromGoogleSheets(true);
+      }
+    };
+    document.addEventListener("visibilitychange", syncOnResume);
+    window.addEventListener("focus", syncOnResume);
+    window.addEventListener("online", () => {
+      if (state.config.autoSync && state.config.sheetsUrl) {
+        if (hasPendingSync()) pushToGoogleSheets(true);
+        else pullFromGoogleSheets(true);
+      }
+    });
+
+    // Tự động kiểm tra dữ liệu mới mỗi 15 giây khi đang mở trang
+    setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (navigator.onLine === false) return;
+      if (!state.config.autoSync || !state.config.sheetsUrl) return;
+      if (isPushing || isPulling) return;
+      if (hasPendingSync()) {
+        pushToGoogleSheets(true);
+      } else if (!document.querySelector(".modal-backdrop.open")) {
+        pullFromGoogleSheets(true);
+      }
+    }, 15000);
   }
 
   document.addEventListener("DOMContentLoaded", init);

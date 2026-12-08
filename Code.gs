@@ -18,13 +18,27 @@ function doGet(e) {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var rawSheet = ss.getSheetByName("_DATA_JSON");
       if (!rawSheet) {
-        return jsonResponse({ status: "ok", payload: null });
+        return jsonResponse({ status: "ok", payload: null, updatedAt: null });
       }
-      var jsonStr = rawSheet.getRange("A1").getValue();
+      var lastRow = rawSheet.getLastRow();
+      if (lastRow < 1) {
+        return jsonResponse({ status: "ok", payload: null, updatedAt: null });
+      }
+      var values = rawSheet.getRange(1, 1, lastRow, 1).getValues();
+      var chunks = [];
+      for (var i = 0; i < values.length; i++) {
+        if (values[i][0]) chunks.push(String(values[i][0]));
+      }
+      var jsonStr = chunks.join("");
       if (!jsonStr) {
-        return jsonResponse({ status: "ok", payload: null });
+        return jsonResponse({ status: "ok", payload: null, updatedAt: null });
       }
-      return jsonResponse({ status: "ok", payload: JSON.parse(jsonStr) });
+      var updatedAt = rawSheet.getRange("B1").getValue() || null;
+      return jsonResponse({
+        status: "ok",
+        updatedAt: updatedAt ? String(updatedAt) : null,
+        payload: JSON.parse(jsonStr)
+      });
     }
     return jsonResponse({ status: "error", message: "Unknown action" });
   } catch (err) {
@@ -33,16 +47,28 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  var lock = LockService.getScriptLock();
   try {
+    lock.waitLock(15000);
     var body = JSON.parse(e.postData.contents);
     if (body.action === "syncAll" && body.payload) {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var payload = body.payload;
+      var updatedAt = new Date().toISOString();
 
-      // 1. Lưu bản sao JSON đầy đủ để đồng bộ 2 chiều chính xác 100%
+      // 1. Lưu bản sao JSON đầy đủ (chia nhỏ <= 40.000 ký tự/ô để không vượt giới hạn 50.000 ký tự của Google Sheets)
       var rawSheet = getOrCreateSheet(ss, "_DATA_JSON");
+      var jsonStr = JSON.stringify(payload);
+      var CHUNK_SIZE = 40000;
+      var chunkRows = [];
+      for (var i = 0; i < jsonStr.length; i += CHUNK_SIZE) {
+        chunkRows.push([jsonStr.slice(i, i + CHUNK_SIZE)]);
+      }
       rawSheet.clear();
-      rawSheet.getRange("A1").setValue(JSON.stringify(payload));
+      if (chunkRows.length > 0) {
+        rawSheet.getRange(1, 1, chunkRows.length, 1).setValues(chunkRows);
+      }
+      rawSheet.getRange("B1").setValue(updatedAt);
       rawSheet.hideSheet();
 
       // 2. Ghi sheet Danh sách học sinh (dễ xem trên điện thoại)
@@ -51,11 +77,13 @@ function doPost(e) {
       // 3. Ghi sheet Học phí theo từng tháng (dễ xem trên điện thoại)
       writeTuitionSheet(ss, payload);
 
-      return jsonResponse({ status: "ok", updatedAt: new Date().toISOString() });
+      return jsonResponse({ status: "ok", updatedAt: updatedAt });
     }
     return jsonResponse({ status: "error", message: "Invalid payload" });
   } catch (err) {
     return jsonResponse({ status: "error", message: err.toString() });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
   }
 }
 
