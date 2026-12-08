@@ -603,6 +603,27 @@
     return WEEKLY_SCHEDULE[cls] || [];
   }
 
+  function pruneEmptyOffScheduleSessions(monthStr) {
+    if (!monthStr || !state.sessions || !state.sessions[monthStr]) return 0;
+    let removed = 0;
+    for (const cls of ALL_CLASSES) {
+      const days = getWeeklySchedule(cls);
+      const list = state.sessions[monthStr][cls];
+      if (!Array.isArray(list) || days.length === 0) continue;
+      const filtered = list.filter((s) => {
+        const hasAttendance = Array.isArray(s.presentIds) && s.presentIds.length > 0;
+        if (hasAttendance) return true;
+        const dt = new Date(s.date + "T00:00:00");
+        return days.includes(dt.getDay());
+      });
+      if (filtered.length !== list.length) {
+        removed += list.length - filtered.length;
+        state.sessions[monthStr][cls] = filtered;
+      }
+    }
+    return removed;
+  }
+
   function generateSessionsForMonth(monthStr, onlyIfEmpty = false) {
     const [yStr, mStr] = monthStr.split("-");
     const year = parseInt(yStr, 10);
@@ -1271,11 +1292,14 @@
     // Attendance generate month schedule button
     $("#btnGenerateMonthSessions").addEventListener("click", () => {
       const month = getSelectedMonth();
+      const pruned = pruneEmptyOffScheduleSessions(month);
       const added = generateSessionsForMonth(month, false);
       saveState();
       renderAll();
       showToast(
-        added > 0 ? `Đã tạo thêm ${added} buổi học theo lịch cho tháng ${formatMonthVN(month)}!` : `Tháng ${formatMonthVN(month)} đã có đủ các buổi theo lịch rồi!`,
+        added > 0 || pruned > 0
+          ? `Đã cập nhật lịch tháng ${formatMonthVN(month)} (thêm ${added}, dọn ${pruned} buổi dư)!`
+          : `Tháng ${formatMonthVN(month)} đã khớp đúng lịch rồi!`,
         "success"
       );
     });
@@ -1397,10 +1421,13 @@
       $("#bulkImportModal").classList.remove("open");
       if (added > 0) {
         saveState();
-        // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
-      saveState(false);
+        // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
+    let changedInit = false;
+    for (const m of Object.keys(state.sessions || {})) {
+      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
     }
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+    if (changedInit) saveState(false);
 
     renderAll();
       }
@@ -1459,10 +1486,13 @@
 
       $("#studentModal").classList.remove("open");
       saveState();
-      // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
-      saveState(false);
+      // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
+    let changedInit = false;
+    for (const m of Object.keys(state.sessions || {})) {
+      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
     }
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+    if (changedInit) saveState(false);
 
     renderAll();
     });
@@ -1623,10 +1653,13 @@
         if (el) state.config.rates[cls] = Math.max(0, Number(el.value || 0));
       }
       saveState();
-      // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
-      saveState(false);
+      // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
+    let changedInit = false;
+    for (const m of Object.keys(state.sessions || {})) {
+      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
     }
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+    if (changedInit) saveState(false);
 
     renderAll();
       showToast("Đã lưu đơn giá học phí!", "success");
@@ -1648,10 +1681,13 @@
       if (!confirm("Khôi phục danh sách 49 học sinh mặc định? Dữ liệu điểm danh/học phí hiện tại sẽ bị xóa.")) return;
       state = structuredClone(DEFAULT_APP_DATA);
       saveState(false);
-      // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
-      saveState(false);
+      // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
+    let changedInit = false;
+    for (const m of Object.keys(state.sessions || {})) {
+      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
     }
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+    if (changedInit) saveState(false);
 
     renderAll();
       showToast("Đã khôi phục dữ liệu mặc định!", "success");
@@ -1661,10 +1697,13 @@
     $("#btnPushSheets").addEventListener("click", () => pushToGoogleSheets(false));
     $("#btnPullSheets").addEventListener("click", () => pullFromGoogleSheets(false));
 
-    // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) {
-      saveState(false);
+    // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
+    let changedInit = false;
+    for (const m of Object.keys(state.sessions || {})) {
+      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
     }
+    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+    if (changedInit) saveState(false);
 
     renderAll();
     if (state.config.sheetsUrl) {
