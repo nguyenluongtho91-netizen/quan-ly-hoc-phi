@@ -481,6 +481,44 @@ body {
   color: #fff;
 }
 
+.session-edit-btn {
+  border: none;
+  background: #e2e8f0;
+  color: var(--text);
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 1px 5px;
+  margin-left: 3px;
+  cursor: pointer;
+}
+.session-edit-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.weekday-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.weekday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+.weekday-chip input {
+  width: auto !important;
+  margin: 0;
+}
+
 /* Attendance */
 .attendance-add-session {
   display: flex;

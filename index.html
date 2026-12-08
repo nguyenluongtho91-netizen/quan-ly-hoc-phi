@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=24" />
 </head>
 <body>
   <div class="app-shell">
@@ -25,7 +25,7 @@
         <div class="brand-icon">₫</div>
         <div>
           <h1>Quản Lý Học Phí</h1>
-          <p class="subtitle">Lớp Toán & Hóa Thầy Nguyễn Lương Thọ • Khối 6 – 12 • v23</p>
+          <p class="subtitle">Lớp Toán & Hóa Thầy Nguyễn Lương Thọ • Khối 6 – 12 • v24</p>
         </div>
       </div>
 
@@ -437,10 +437,67 @@
     </div>
   </div>
 
+  <!-- MODAL: ĐỔI NGÀY BUỔI HỌC -->
+  <div class="modal-backdrop" id="editSessionDateModal">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-header">
+        <h3 id="editSessionDateTitle">📅 Đổi ngày buổi học</h3>
+        <button class="modal-close" data-close="editSessionDateModal">&times;</button>
+      </div>
+      <form id="editSessionDateForm">
+        <input type="hidden" id="editSessClass" />
+        <input type="hidden" id="editSessId" />
+        <div class="form-row">
+          <label>Chọn ngày học mới (giữ nguyên toàn bộ điểm danh đã tick)</label>
+          <input type="date" id="editSessNewDate" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="editSessionDateModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu ngày mới</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SỬA LỊCH HỌC CỐ ĐỊNH CỦA LỚP -->
+  <div class="modal-backdrop" id="scheduleModal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 id="scheduleModalTitle">📅 Điều chỉnh lịch học</h3>
+        <button class="modal-close" data-close="scheduleModal">&times;</button>
+      </div>
+      <form id="scheduleForm">
+        <input type="hidden" id="schedClass" />
+        <div class="form-row">
+          <label>Chọn các thứ học trong tuần</label>
+          <div class="weekday-picker" id="weekdayPicker">
+            <label class="weekday-chip"><input type="checkbox" value="1" /> Thứ 2</label>
+            <label class="weekday-chip"><input type="checkbox" value="2" /> Thứ 3</label>
+            <label class="weekday-chip"><input type="checkbox" value="3" /> Thứ 4</label>
+            <label class="weekday-chip"><input type="checkbox" value="4" /> Thứ 5</label>
+            <label class="weekday-chip"><input type="checkbox" value="5" /> Thứ 6</label>
+            <label class="weekday-chip"><input type="checkbox" value="6" /> Thứ 7</label>
+            <label class="weekday-chip"><input type="checkbox" value="0" /> Chủ nhật</label>
+          </div>
+        </div>
+        <div class="form-row">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;">
+            <input type="checkbox" id="schedRegenMonth" checked style="width:auto;" />
+            <span>Tự động cập nhật lại các buổi trống (chưa điểm danh) của tháng đang xem</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="scheduleModal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lịch học</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="data.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="data.js?v=24"></script>
+  <script src="app.js?v=24"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {

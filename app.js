@@ -23,7 +23,10 @@
 
   function getPayloadSnapshot() {
     return {
-      config: { rates: state.config.rates },
+      config: {
+        rates: state.config.rates,
+        schedules: state.config.schedules || {}
+      },
       students: state.students,
       sessions: state.sessions,
       tuition: state.tuition
@@ -33,6 +36,7 @@
   function computePayloadHash(payload) {
     return JSON.stringify({
       rates: (payload.config && payload.config.rates) || {},
+      schedules: (payload.config && payload.config.schedules) || {},
       students: payload.students || [],
       sessions: payload.sessions || {},
       tuition: payload.tuition || {}
@@ -592,6 +596,13 @@
   };
   const DAY_LABELS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
+  function getWeeklySchedule(cls) {
+    if (state.config && state.config.schedules && Array.isArray(state.config.schedules[cls])) {
+      return state.config.schedules[cls];
+    }
+    return WEEKLY_SCHEDULE[cls] || [];
+  }
+
   function generateSessionsForMonth(monthStr, onlyIfEmpty = false) {
     const [yStr, mStr] = monthStr.split("-");
     const year = parseInt(yStr, 10);
@@ -602,7 +613,7 @@
     let created = 0;
 
     for (const cls of ALL_CLASSES) {
-      const days = WEEKLY_SCHEDULE[cls] || [];
+      const days = getWeeklySchedule(cls);
       if (days.length === 0) continue;
       if (!state.sessions[monthStr][cls]) state.sessions[monthStr][cls] = [];
       if (onlyIfEmpty && state.sessions[monthStr][cls].length > 0) continue;
@@ -666,6 +677,7 @@
             return `
               <th class="session-th">
                 ${dayTag} (${shortDate})
+                <button type="button" class="session-edit-btn" data-cls="${cls}" data-sess="${sess.id}" title="Đổi ngày buổi học">✎</button>
                 <button class="session-del-btn" data-cls="${cls}" data-sess="${sess.id}" title="Xóa buổi này">✕</button>
                 <button type="button" class="session-all-btn" data-cls="${cls}" data-sess="${sess.id}" title="Tick/Bỏ tick cả lớp">✓ Cả lớp</button>
               </th>
@@ -700,7 +712,7 @@
           })
           .join("");
 
-        const schedLabel = (WEEKLY_SCHEDULE[cls] || []).map((d) => DAY_LABELS[d]).join(", ");
+        const schedLabel = getWeeklySchedule(cls).map((d) => DAY_LABELS[d]).join(", ");
         const isOpen = selectedClass !== "ALL" || expandedAttendanceClasses.has(cls);
 
         return `
@@ -715,6 +727,7 @@
                 <div class="attendance-class-meta">${sessions.length} buổi${schedLabel ? ` • Lịch: ${schedLabel}` : ""}</div>
               </div>
               <div class="attendance-class-actions">
+                <button type="button" class="btn btn-outline btn-sm btn-att-edit-sched" data-cls="${cls}" title="Điều chỉnh lịch học trong tuần của Lớp ${cls}">📅 Sửa lịch</button>
                 <button type="button" class="btn btn-outline btn-sm btn-att-add-stu" data-cls="${cls}" title="Thêm học sinh mới vào Lớp ${cls}">+ Thêm HS</button>
               </div>
             </div>
@@ -759,13 +772,43 @@
       });
     });
 
-    // Bind quick + Thêm HS inside attendance class header
+    // Bind quick + Thêm HS & 📅 Sửa lịch inside attendance class header
     container.querySelectorAll(".btn-att-add-stu").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         const cls = btn.dataset.cls;
         expandedAttendanceClasses.add(cls);
         openStudentModal(null, cls);
+      });
+    });
+
+    container.querySelectorAll(".btn-att-edit-sched").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const cls = btn.dataset.cls;
+        expandedAttendanceClasses.add(cls);
+        $("#schedClass").value = cls;
+        $("#scheduleModalTitle").textContent = `📅 Điều chỉnh lịch học – Lớp ${cls}`;
+        const curDays = getWeeklySchedule(cls);
+        $$("#weekdayPicker input[type=checkbox]").forEach((cb) => {
+          cb.checked = curDays.includes(parseInt(cb.value, 10));
+        });
+        $("#schedRegenMonth").checked = true;
+        $("#scheduleModal").classList.add("open");
+      });
+    });
+
+    container.querySelectorAll(".session-edit-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const { cls, sess } = btn.dataset;
+        const list = (state.sessions[month] && state.sessions[month][cls]) || [];
+        const sessionObj = list.find((x) => x.id === sess);
+        if (!sessionObj) return;
+        $("#editSessClass").value = cls;
+        $("#editSessId").value = sess;
+        $("#editSessNewDate").value = sessionObj.date;
+        $("#editSessionDateTitle").textContent = `📅 Đổi ngày buổi học – Lớp ${cls}`;
+        $("#editSessionDateModal").classList.add("open");
       });
     });
 
@@ -1070,6 +1113,9 @@
 
         if (data.payload.config && data.payload.config.rates) {
           state.config.rates = data.payload.config.rates;
+        }
+        if (data.payload.config && data.payload.config.schedules) {
+          state.config.schedules = data.payload.config.schedules;
         }
         if (Array.isArray(data.payload.students) && data.payload.students.length > 0) {
           state.students = data.payload.students;
@@ -1449,6 +1495,87 @@
       } else {
         showToast("Đã lưu thông tin học phí!", "success");
       }
+    });
+
+    // Edit session date modal submit
+    $("#editSessionDateForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const month = getSelectedMonth();
+      const cls = $("#editSessClass").value;
+      const sessId = $("#editSessId").value;
+      const newDate = $("#editSessNewDate").value;
+      if (!newDate) return;
+
+      const list = (state.sessions[month] && state.sessions[month][cls]) || [];
+      const sessionObj = list.find((x) => x.id === sessId);
+      if (!sessionObj) return;
+
+      const dup = list.some((x) => x.id !== sessId && x.date === newDate);
+      if (dup) {
+        showToast(`Lớp ${cls} đã có buổi học ngày ${newDate} rồi!`, "error");
+        return;
+      }
+
+      const targetMonth = newDate.slice(0, 7);
+      if (targetMonth !== month) {
+        state.sessions[month][cls] = list.filter((x) => x.id !== sessId);
+        if (!state.sessions[targetMonth]) state.sessions[targetMonth] = {};
+        if (!state.sessions[targetMonth][cls]) state.sessions[targetMonth][cls] = [];
+        sessionObj.date = newDate;
+        state.sessions[targetMonth][cls].push(sessionObj);
+      } else {
+        sessionObj.date = newDate;
+      }
+
+      $("#editSessionDateModal").classList.remove("open");
+      saveState();
+      renderSummary();
+      renderTuitionTable();
+      renderAttendance();
+      showToast(`Đã đổi ngày buổi học sang ${newDate}!`, "success");
+    });
+
+    // Edit class weekly schedule modal submit
+    $("#scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cls = $("#schedClass").value;
+      const days = $$("#weekdayPicker input[type=checkbox]:checked").map((cb) => parseInt(cb.value, 10));
+      if (!state.config.schedules) state.config.schedules = {};
+      state.config.schedules[cls] = days;
+
+      if ($("#schedRegenMonth").checked) {
+        const month = getSelectedMonth();
+        if (!state.sessions[month]) state.sessions[month] = {};
+        const existing = state.sessions[month][cls] || [];
+        // Giữ lại các buổi đã có người điểm danh; tạo mới các buổi trống theo lịch mới
+        const kept = existing.filter((s) => Array.isArray(s.presentIds) && s.presentIds.length > 0);
+        state.sessions[month][cls] = kept;
+
+        const [yStr, mStr] = month.split("-");
+        const year = parseInt(yStr, 10);
+        const monthIdx = parseInt(mStr, 10) - 1;
+        const d = new Date(year, monthIdx, 1);
+        while (d.getMonth() === monthIdx) {
+          if (days.includes(d.getDay())) {
+            const iso = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            if (!state.sessions[month][cls].some((s) => s.date === iso)) {
+              state.sessions[month][cls].push({
+                id: `S_${cls}_${iso}`,
+                date: iso,
+                presentIds: []
+              });
+            }
+          }
+          d.setDate(d.getDate() + 1);
+        }
+      }
+
+      $("#scheduleModal").classList.remove("open");
+      saveState();
+      renderSummary();
+      renderTuitionTable();
+      renderAttendance();
+      showToast(`Đã cập nhật lịch học cho Lớp ${cls}!`, "success");
     });
 
     // Close modals
