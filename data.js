@@ -341,15 +341,6 @@ window.DEFAULT_APP_DATA = {
       "note": "Toán"
     },
     {
-      "id": "8004",
-      "name": "Nguyễn Hoàng Thanh Tâm",
-      "className": "8A",
-      "phone": "0914 206 885",
-      "customRate": null,
-      "active": true,
-      "note": "Toán"
-    },
-    {
       "id": "8005",
       "name": "Lê Nguyễn Thảo Vy",
       "className": "8A",

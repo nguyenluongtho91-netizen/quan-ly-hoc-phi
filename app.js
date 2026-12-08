@@ -54,6 +54,58 @@
 
   let state = loadState();
 
+  function purgeRemovedStudents(targetState) {
+    if (!targetState) return false;
+    let changed = false;
+    const removedIds = new Set(["8004"]);
+    if (Array.isArray(targetState.students)) {
+      const before = targetState.students.length;
+      targetState.students = targetState.students.filter((s) => {
+        const isTarget =
+          removedIds.has(s.id) ||
+          (s.name && s.name.trim().toLowerCase() === "nguyễn hoàng thanh tâm");
+        if (isTarget) removedIds.add(s.id);
+        return !isTarget;
+      });
+      if (targetState.students.length !== before) changed = true;
+    }
+    if (targetState.sessions) {
+      for (const m of Object.keys(targetState.sessions)) {
+        const mObj = targetState.sessions[m] || {};
+        for (const cls of Object.keys(mObj)) {
+          const list = mObj[cls] || [];
+          for (const sess of list) {
+            if (Array.isArray(sess.presentIds)) {
+              const beforeLen = sess.presentIds.length;
+              sess.presentIds = sess.presentIds.filter((id) => !removedIds.has(id));
+              if (sess.presentIds.length !== beforeLen) changed = true;
+            }
+          }
+        }
+      }
+    }
+    if (targetState.tuition) {
+      for (const m of Object.keys(targetState.tuition)) {
+        const mTui = targetState.tuition[m];
+        if (mTui) {
+          for (const rid of removedIds) {
+            if (Object.prototype.hasOwnProperty.call(mTui, rid)) {
+              delete mTui[rid];
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+    return changed;
+  }
+
+  const purgedOnLoad = purgeRemovedStudents(state);
+  if (purgedOnLoad) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setPendingSync(true);
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -943,9 +995,10 @@
         if (data.payload.sessions) state.sessions = data.payload.sessions;
         if (data.payload.tuition) state.tuition = data.payload.tuition;
 
+        const purgedRemote = purgeRemovedStudents(state);
         // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
         generateSessionsForMonth(getCurrentMonth(), true);
-        saveState(false);
+        saveState(purgedRemote);
         lastSyncedPayloadHash = computePayloadHash(getPayloadSnapshot());
 
         renderAll();
