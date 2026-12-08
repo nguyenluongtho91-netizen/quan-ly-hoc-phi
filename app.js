@@ -477,8 +477,9 @@
             <td data-label="Thao tác">
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${r.remaining > 0 ? `<button class="btn btn-success btn-sm btn-quick-pay" data-sid="${s.id}" title="Chạm để xác nhận đã thu & copy tin nhắn gửi phụ huynh">✓ Đã thu</button>` : ""}
-                <button class="btn btn-outline btn-sm btn-copy-msg" data-sid="${s.id}" title="Copy tin nhắn cảm ơn gửi phụ huynh">📋 Copy</button>
+                <button class="btn btn-outline btn-sm btn-copy-msg" data-sid="${s.id}" title="Copy tin nhắn thông báo/cảm ơn gửi phụ huynh">📋 Copy</button>
                 <button class="btn btn-outline btn-sm btn-open-pay" data-sid="${s.id}">Chi tiết</button>
+                <button class="btn btn-outline btn-sm btn-del-stu" data-sid="${s.id}" title="Xóa học sinh khỏi danh sách" style="color:var(--red);border-color:#fecaca;">🗑️</button>
               </div>
             </td>
           </tr>
@@ -575,6 +576,11 @@
     // Bind open modal
     tbody.querySelectorAll(".btn-open-pay").forEach((btn) => {
       btn.addEventListener("click", () => openPaymentModal(btn.dataset.sid));
+    });
+
+    // Bind delete student
+    tbody.querySelectorAll(".btn-del-stu").forEach((btn) => {
+      btn.addEventListener("click", () => deleteStudentById(btn.dataset.sid));
     });
 
     if (tableWrap) tableWrap.scrollLeft = prevScrollLeft;
@@ -913,6 +919,31 @@
     });
   }
 
+  function deleteStudentById(sid) {
+    const stu = state.students.find((x) => x.id === sid);
+    if (!stu) return;
+    if (!confirm(`Xóa học sinh "${stu.name}" (Lớp ${stu.className}) khỏi toàn bộ danh sách?`)) return;
+    state.students = state.students.filter((x) => x.id !== sid);
+    for (const m of Object.keys(state.sessions || {})) {
+      const mObj = state.sessions[m] || {};
+      for (const cls of Object.keys(mObj)) {
+        for (const sess of mObj[cls] || []) {
+          if (Array.isArray(sess.presentIds)) {
+            sess.presentIds = sess.presentIds.filter((id) => id !== sid);
+          }
+        }
+      }
+    }
+    for (const m of Object.keys(state.tuition || {})) {
+      if (state.tuition[m] && Object.prototype.hasOwnProperty.call(state.tuition[m], sid)) {
+        delete state.tuition[m][sid];
+      }
+    }
+    saveState();
+    renderAll();
+    showToast(`Đã xóa ${stu.name} khỏi danh sách!`, "success");
+  }
+
   function renderStudentsTable() {
     const showInactive = $("#showInactiveStudents").checked;
     const search = ($("#studentSearch").value || "").trim().toLowerCase();
@@ -940,7 +971,10 @@
             <td data-label="Trạng thái">${s.active ? `<span class="badge badge-paid">Đang học</span>` : `<span class="badge badge-inactive">Đã nghỉ</span>`}</td>
             <td data-label="Ghi chú">${escapeHtml(s.note || "—")}</td>
             <td data-label="Thao tác">
-              <button class="btn btn-outline btn-sm btn-edit-stu" data-sid="${s.id}">Sửa</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm btn-edit-stu" data-sid="${s.id}">Sửa</button>
+                <button class="btn btn-outline btn-sm btn-del-stu" data-sid="${s.id}" style="color:var(--red);border-color:#fecaca;">🗑️ Xóa</button>
+              </div>
             </td>
           </tr>
         `;
@@ -956,6 +990,10 @@
 
     tbody.querySelectorAll(".btn-edit-stu").forEach((btn) => {
       btn.addEventListener("click", () => openStudentModal(btn.dataset.sid));
+    });
+
+    tbody.querySelectorAll(".btn-del-stu").forEach((btn) => {
+      btn.addEventListener("click", () => deleteStudentById(btn.dataset.sid));
     });
   }
 
