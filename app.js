@@ -664,6 +664,8 @@
   function renderAttendance() {
     const month = getSelectedMonth();
     const selectedClass = getSelectedClass();
+    const genBtn = $("#btnGenerateMonthSessions");
+    if (genBtn) genBtn.textContent = `📅 Tạo buổi theo lịch (${formatMonthVN(month)})`;
     const container = $("#attendanceContainer");
 
     // Lưu vị trí cuộn ngang của từng lớp (tránh bị nhảy về Buổi 1 khi điểm danh Buổi 5, 6...)
@@ -1268,8 +1270,15 @@
     });
 
     // Global filters
-    $("#monthSelect").addEventListener("change", renderAll);
-    $("#yearSelect").addEventListener("change", renderAll);
+    const onMonthYearChange = () => {
+      const m = getSelectedMonth();
+      const pruned = pruneEmptyOffScheduleSessions(m);
+      const added = generateSessionsForMonth(m, true);
+      if (pruned > 0 || added > 0) saveState(false);
+      renderAll();
+    };
+    $("#monthSelect").addEventListener("change", onMonthYearChange);
+    $("#yearSelect").addEventListener("change", onMonthYearChange);
     $("#classFilter").addEventListener("change", renderAll);
 
     // Tuition filters
