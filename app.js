@@ -277,10 +277,6 @@
       "",
       "Không biết gia đình mình đã chuyển khoản học phí chưa ạ? Nếu đã chuyển rồi thì phụ huynh gửi giúp thầy ảnh biên lai để thầy tiện kiểm tra và cập nhật thông tin học phí cho cháu nhé.",
       "",
-      "Nếu chưa chuyển, phụ huynh có thể chuyển giúp thầy theo thông tin:",
-      "• STK: 1070493932 – Vietcombank (HKD Nguyễn Lương Thọ)",
-      `• Nội dung CK: ${student.name} Lop ${student.className}`,
-      "",
       "Mong quý phụ huynh thông cảm nếu tin nhắn làm phiền gia đình ạ. Thầy trân trọng cảm ơn quý phụ huynh nhiều ạ!"
     ].join("\n");
   }
