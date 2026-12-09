@@ -1,6 +1,10 @@
 (() => {
   const STORAGE_KEY = "thay_tho_hoc_phi_v1";
   const PENDING_SYNC_KEY = "thay_tho_hoc_phi_pending_v1";
+  const FIREBASE_BASE = "https://apphoahoc-191e9-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const FIREBASE_PREFIX = "363h6dgkbshim8ys";
+  const FIREBASE_APP_URL = `${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app.json`;
+  const FIREBASE_NOTICE_URL = `${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_notices.json`;
 
   let syncDebounceTimer = null;
   let isPushing = false;
@@ -25,7 +29,8 @@
     return {
       config: {
         rates: state.config.rates,
-        schedules: state.config.schedules || {}
+        schedules: state.config.schedules || {},
+        reminder: state.config.reminder || null
       },
       students: state.students,
       sessions: state.sessions,
@@ -37,6 +42,7 @@
     return JSON.stringify({
       rates: (payload.config && payload.config.rates) || {},
       schedules: (payload.config && payload.config.schedules) || {},
+      reminder: (payload.config && payload.config.reminder) || null,
       students: payload.students || [],
       sessions: payload.sessions || {},
       tuition: payload.tuition || {}
@@ -141,7 +147,7 @@
 
   function saveState(triggerAutoSync = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (triggerAutoSync && state.config.autoSync && state.config.sheetsUrl) {
+    if (triggerAutoSync && state.config.autoSync) {
       scheduleAutoPush();
     }
   }
@@ -1070,13 +1076,83 @@
     $("#studentModal").classList.add("open");
   }
 
-  // Google Sheets Sync
+  function getReminderConfig() {
+    const def = {
+      enabled: false,
+      scope: "ALL",
+      classes: [],
+      studentIds: [],
+      month: "",
+      deadlineText: "Hạn hoàn thành học phí: trước ngày 20 hàng tháng. Em nhắc phụ huynh hoàn thành giúp thầy nhé!"
+    };
+    return Object.assign(def, state.config.reminder || {});
+  }
+
+  function buildTuitionNoticesPayload() {
+    const rem = getReminderConfig();
+    const month = rem.month || getSelectedMonth();
+    const items = {};
+    if (rem.enabled) {
+      const clsSet = new Set(rem.classes || []);
+      const stuSet = new Set(rem.studentIds || []);
+      for (const s of (state.students || [])) {
+        if (!s || s.active === false) continue;
+        if (rem.scope === "CLASSES" && !clsSet.has(s.className)) continue;
+        if (rem.scope === "STUDENTS" && !stuSet.has(s.id)) continue;
+        const r = getTuitionRecord(month, s);
+        if (r.remaining <= 0) continue;
+        items[s.id] = {
+          id: s.id,
+          name: s.name,
+          nameNorm: removeAccents(s.name || ""),
+          className: s.className,
+          sessions: r.sessions,
+          expected: r.expected,
+          amountPaid: r.amountPaid,
+          remaining: r.remaining,
+          status: r.status
+        };
+      }
+    }
+    return {
+      enabled: Boolean(rem.enabled),
+      scope: rem.scope || "ALL",
+      month,
+      monthLabel: formatMonthVN(month),
+      deadlineText: rem.deadlineText || "",
+      updatedAt: new Date().toISOString(),
+      items
+    };
+  }
+
+  async function publishTuitionNotices(silent = true) {
+    try {
+      const noticePayload = buildTuitionNoticesPayload();
+      const res = await fetch(FIREBASE_NOTICE_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(noticePayload)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!silent) {
+        const count = Object.keys(noticePayload.items || {}).length;
+        showToast(
+          noticePayload.enabled
+            ? `Đã bật nhắc học phí cho ${count} HS trên App!`
+            : "Đã tắt nhắc học phí trên App HS!",
+          "success"
+        );
+      }
+      return true;
+    } catch (err) {
+      if (!silent) showToast("Lỗi gửi thông báo lên App HS: " + err.message, "error");
+      return false;
+    }
+  }
+
+  // Cloud Sync (Firebase chính + Google Sheets dự phòng)
   async function pushToGoogleSheets(silent = false) {
     const url = (state.config.sheetsUrl || "").trim();
-    if (!url) {
-      if (!silent) showToast("Chưa nhập Web App URL trong tab Cài đặt!", "error");
-      return;
-    }
     if (isPushing) {
       pushQueued = true;
       return;
@@ -1091,42 +1167,50 @@
     try {
       const payload = getPayloadSnapshot();
       const payloadHash = computePayloadHash(payload);
-      const res = await fetch(url, {
-        method: "POST",
-        credentials: "omit",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "syncAll",
-          payload
-        })
+
+      // 1. Đồng bộ lên Firebase (không giới hạn 50.000 ký tự/ô)
+      const fbRes = await fetch(FIREBASE_APP_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ updatedAt: new Date().toISOString() }, payload))
       });
-      const text = await res.text();
-      if (text.trim().startsWith("<")) {
-        throw new Error("URL Google Sheets chưa đúng (hãy kiểm tra lại link /exec trong Cài đặt).");
+      if (!fbRes.ok) {
+        throw new Error("Không kết nối được Cloud (HTTP " + fbRes.status + ")");
       }
-      const data = JSON.parse(text);
-      if (data.status === "ok") {
-        lastSyncedPayloadHash = payloadHash;
-        if (!pushQueued) {
-          setPendingSync(false);
-          dot.className = "dot online";
-          $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
-        }
-        if (!silent) showToast("Đã đồng bộ dữ liệu lên Google Sheets!", "success");
-      } else {
-        throw new Error(data.message || "Lỗi đồng bộ");
+
+      // Cập nhật thông báo học phí trên App HS nếu đang bật
+      if (state.config.reminder) {
+        publishTuitionNotices(true);
       }
+
+      // 2. Đẩy thêm lên Google Sheets nếu có cấu hình (không chặn đồng bộ nếu Sheets báo lỗi 50k ký tự)
+      if (url) {
+        fetch(url, {
+          method: "POST",
+          credentials: "omit",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "syncAll", payload })
+        }).catch(() => {});
+      }
+
+      lastSyncedPayloadHash = payloadHash;
+      if (!pushQueued) {
+        setPendingSync(false);
+        dot.className = "dot online";
+        $("#syncStatusText").textContent = "Đã đồng bộ Cloud";
+      }
+      if (!silent) showToast("Đã đồng bộ dữ liệu lên Cloud (điện thoại & máy tính)!", "success");
     } catch (err) {
       setPendingSync(true);
       dot.className = "dot offline";
-      $("#syncStatusText").textContent = "Lỗi đồng bộ Sheets";
+      $("#syncStatusText").textContent = "Lỗi đồng bộ Cloud";
       const msg = String(err && err.message ? err.message : err);
       const now = Date.now();
       if (!silent) {
         showToast("Không thể đồng bộ: " + msg, "error");
-      } else if (now - lastErrorToastAt > 30000 && (msg.includes("50000") || msg.includes("URL Google Sheets"))) {
+      } else if (now - lastErrorToastAt > 30000) {
         lastErrorToastAt = now;
-        showToast("Đồng bộ Sheets lỗi: " + msg, "error");
+        showToast("Đồng bộ Cloud lỗi: " + msg, "error");
       }
     } finally {
       isPushing = false;
@@ -1139,10 +1223,6 @@
 
   async function pullFromGoogleSheets(silent = false, options = {}) {
     const url = (state.config.sheetsUrl || "").trim();
-    if (!url) {
-      if (!silent) showToast("Chưa nhập Web App URL trong tab Cài đặt!", "error");
-      return;
-    }
     if (isPulling || isPushing) return;
     if (silent && hasPendingSync()) {
       pushToGoogleSheets(true);
@@ -1153,64 +1233,81 @@
     const dot = $("#syncStatusBadge .dot");
     if (!silent || options.isInitial) {
       dot.className = "dot syncing";
-      $("#syncStatusText").textContent = "Đang tải từ Sheets...";
+      $("#syncStatusText").textContent = "Đang tải từ Cloud...";
     }
 
     try {
-      const sep = url.includes("?") ? "&" : "?";
-      const res = await fetch(`${url}${sep}action=getAll&_t=${Date.now()}`, { credentials: "omit" });
-      const text = await res.text();
-      if (text.trim().startsWith("<")) {
-        throw new Error("URL Google Sheets chưa đúng (hãy kiểm tra lại link /exec trong Cài đặt).");
+      let remotePayload = null;
+      const fbRes = await fetch(`${FIREBASE_APP_URL}?_t=${Date.now()}`);
+      if (fbRes.ok) {
+        const fbData = await fbRes.json();
+        if (fbData && (Array.isArray(fbData.students) || fbData.tuition)) {
+          remotePayload = fbData;
+        }
       }
-      const data = JSON.parse(text);
-      if (data.status === "ok" && data.payload) {
-        const remoteHash = computePayloadHash(data.payload);
+
+      // Nếu Firebase chưa có dữ liệu, thử kéo từ Google Sheets lần đầu
+      if (!remotePayload && url) {
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}action=getAll&_t=${Date.now()}`, { credentials: "omit" });
+        const text = await res.text();
+        if (!text.trim().startsWith("<")) {
+          const data = JSON.parse(text);
+          if (data.status === "ok" && data.payload) {
+            remotePayload = data.payload;
+          }
+        }
+      }
+
+      if (remotePayload) {
+        const remoteHash = computePayloadHash(remotePayload);
         if (silent && lastSyncedPayloadHash && remoteHash === lastSyncedPayloadHash) {
           dot.className = "dot online";
-          $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
+          $("#syncStatusText").textContent = "Đã đồng bộ Cloud";
           return;
         }
 
-        if (data.payload.config && data.payload.config.rates) {
-          state.config.rates = data.payload.config.rates;
+        if (remotePayload.config && remotePayload.config.rates) {
+          state.config.rates = remotePayload.config.rates;
         }
-        if (data.payload.config && data.payload.config.schedules) {
-          state.config.schedules = data.payload.config.schedules;
+        if (remotePayload.config && remotePayload.config.schedules) {
+          state.config.schedules = remotePayload.config.schedules;
         }
-        if (Array.isArray(data.payload.students) && data.payload.students.length > 0) {
-          state.students = data.payload.students;
+        if (remotePayload.config && remotePayload.config.reminder) {
+          state.config.reminder = remotePayload.config.reminder;
         }
-        if (data.payload.sessions) state.sessions = data.payload.sessions;
-        if (data.payload.tuition) state.tuition = data.payload.tuition;
+        if (Array.isArray(remotePayload.students) && remotePayload.students.length > 0) {
+          state.students = remotePayload.students;
+        }
+        if (remotePayload.sessions) state.sessions = remotePayload.sessions;
+        if (remotePayload.tuition) state.tuition = remotePayload.tuition;
 
         const purgedRemote = purgeRemovedStudents(state);
-        // Tự động tạo sẵn lịch buổi học cho tháng hiện tại nếu chưa có
         generateSessionsForMonth(getCurrentMonth(), true);
         saveState(purgedRemote);
         lastSyncedPayloadHash = computePayloadHash(getPayloadSnapshot());
 
         renderAll();
         dot.className = "dot online";
-        $("#syncStatusText").textContent = "Đã đồng bộ Google Sheets";
+        $("#syncStatusText").textContent = "Đã đồng bộ Cloud";
         if (!silent) {
-          showToast("Đã tải dữ liệu mới nhất từ Google Sheets!", "success");
+          showToast("Đã tải dữ liệu mới nhất từ Cloud!", "success");
         } else if (!options.isInitial) {
           showToast("Đã tự động cập nhật dữ liệu mới!", "success");
         }
       } else {
         dot.className = "dot online";
-        $("#syncStatusText").textContent = "Đã kết nối Google Sheets";
-        if (silent && state.config.autoSync && state.students && state.students.length > 0) {
+        $("#syncStatusText").textContent = "Đã kết nối Cloud";
+        if (state.config.autoSync && state.students && state.students.length > 0) {
           isPulling = false;
           pushToGoogleSheets(true);
           return;
         }
-        if (!silent) showToast("Google Sheets chưa có dữ liệu, hãy bấm Đồng bộ lên Sheets.", "error");
+        if (!silent) showToast("Cloud chưa có dữ liệu, hãy bấm Đồng bộ lên Cloud.", "error");
       }
     } catch (err) {
       dot.className = "dot offline";
-      $("#syncStatusText").textContent = "Lỗi tải từ Sheets";
+      $("#syncStatusText").textContent = "Lỗi tải từ Cloud";
       if (!silent) showToast("Lỗi tải dữ liệu: " + err.message, "error");
     } finally {
       isPulling = false;
@@ -1745,6 +1842,120 @@
     $("#btnPushSheets").addEventListener("click", () => pushToGoogleSheets(false));
     $("#btnPullSheets").addEventListener("click", () => pullFromGoogleSheets(false));
 
+    // Nhắc nộp học phí trên App học sinh
+    let remSelectedStuIds = new Set();
+    let remSelectedClasses = new Set();
+
+    function renderReminderClasses() {
+      const list = $("#remClassesList");
+      if (!list) return;
+      list.innerHTML = ALL_CLASSES.map((cls) => {
+        const checked = remSelectedClasses.has(cls) ? "checked" : "";
+        return `<label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;background:#f8fafc;font-weight:600;font-size:13px;">
+          <input type="checkbox" class="rem-cls-chk" value="${cls}" ${checked} /> Lớp ${cls}
+        </label>`;
+      }).join("");
+      list.querySelectorAll(".rem-cls-chk").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          if (chk.checked) remSelectedClasses.add(chk.value);
+          else remSelectedClasses.delete(chk.value);
+        });
+      });
+    }
+
+    function renderReminderStudents() {
+      const list = $("#remStudentsList");
+      if (!list) return;
+      const month = getSelectedMonth();
+      const q = removeAccents(($("#remStuSearch").value || "").trim().toLowerCase());
+      const rows = (state.students || [])
+        .filter((s) => s && s.active !== false)
+        .map((s) => ({ s, r: getTuitionRecord(month, s) }))
+        .filter(({ s }) => {
+          if (!q) return true;
+          return removeAccents(`${s.name} ${s.className}`).includes(q);
+        })
+        .sort((a, b) => (b.r.remaining - a.r.remaining) || a.s.className.localeCompare(b.s.className));
+
+      list.innerHTML = rows.map(({ s, r }) => {
+        const checked = remSelectedStuIds.has(s.id) ? "checked" : "";
+        const badge = r.remaining > 0
+          ? `<span style="color:#dc2626;font-weight:700;font-size:12px;">Còn nợ ${formatVND(r.remaining)}</span>`
+          : `<span style="color:#16a34a;font-size:12px;">Đã đóng đủ</span>`;
+        return `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:${r.remaining > 0 ? "#fff7ed" : "#f8fafc"};cursor:pointer;">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" class="rem-stu-chk" value="${s.id}" ${checked} />
+            <strong>${escapeHtml(s.name)}</strong>
+            <span class="badge badge-class">Lớp ${s.className}</span>
+          </span>
+          ${badge}
+        </label>`;
+      }).join("") || `<div style="color:#64748b;text-align:center;padding:12px;">Không tìm thấy học sinh.</div>`;
+
+      list.querySelectorAll(".rem-stu-chk").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          if (chk.checked) remSelectedStuIds.add(chk.value);
+          else remSelectedStuIds.delete(chk.value);
+          $("#remStuSelectedCount").textContent = String(remSelectedStuIds.size);
+        });
+      });
+      $("#remStuSelectedCount").textContent = String(remSelectedStuIds.size);
+    }
+
+    function syncReminderScopeVisibility() {
+      const scope = $("#remScope").value;
+      $("#remClassesGroup").style.display = scope === "CLASSES" ? "" : "none";
+      $("#remStudentsGroup").style.display = scope === "STUDENTS" ? "" : "none";
+    }
+
+    if ($("#btnTuitionReminder")) {
+      $("#btnTuitionReminder").addEventListener("click", () => {
+        const rem = getReminderConfig();
+        const month = getSelectedMonth();
+        $("#remMonthLabel").textContent = formatMonthVN(month);
+        $("#remEnabled").checked = Boolean(rem.enabled);
+        $("#remScope").value = rem.scope || "ALL";
+        $("#remDeadlineText").value = rem.deadlineText || "";
+        remSelectedClasses = new Set(rem.classes || []);
+        remSelectedStuIds = new Set(rem.studentIds || []);
+        renderReminderClasses();
+        renderReminderStudents();
+        syncReminderScopeVisibility();
+        $("#reminderModal").classList.add("open");
+      });
+
+      $("#remScope").addEventListener("change", syncReminderScopeVisibility);
+      $("#remStuSearch").addEventListener("input", renderReminderStudents);
+      $("#remSelectUnpaidBtn").addEventListener("click", () => {
+        const month = getSelectedMonth();
+        (state.students || []).forEach((s) => {
+          if (s && s.active !== false && getTuitionRecord(month, s).remaining > 0) {
+            remSelectedStuIds.add(s.id);
+          }
+        });
+        renderReminderStudents();
+      });
+      $("#remClearStuBtn").addEventListener("click", () => {
+        remSelectedStuIds.clear();
+        renderReminderStudents();
+      });
+
+      $("#reminderForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        state.config.reminder = {
+          enabled: $("#remEnabled").checked,
+          scope: $("#remScope").value,
+          classes: Array.from(remSelectedClasses),
+          studentIds: Array.from(remSelectedStuIds),
+          month: getSelectedMonth(),
+          deadlineText: $("#remDeadlineText").value.trim()
+        };
+        saveState();
+        await publishTuitionNotices(false);
+        $("#reminderModal").classList.remove("open");
+      });
+    }
+
     // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
     let changedInit = false;
     for (const m of Object.keys(state.sessions || {})) {
@@ -1754,18 +1965,16 @@
     if (changedInit) saveState(false);
 
     renderAll();
-    if (state.config.sheetsUrl) {
-      if (hasPendingSync() && state.config.autoSync) {
-        pushToGoogleSheets(true);
-      } else {
-        pullFromGoogleSheets(true, { isInitial: true });
-      }
+    if (hasPendingSync() && state.config.autoSync) {
+      pushToGoogleSheets(true);
+    } else {
+      pullFromGoogleSheets(true, { isInitial: true });
     }
 
     // Tự động đồng bộ 2 chiều khi chuyển tab/mở lại app trên điện thoại hoặc máy tính
     const syncOnResume = () => {
       if (document.visibilityState !== "visible") return;
-      if (!state.config.autoSync || !state.config.sheetsUrl) return;
+      if (!state.config.autoSync) return;
       if (hasPendingSync()) {
         pushToGoogleSheets(true);
       } else if (!document.querySelector(".modal-backdrop.open")) {
@@ -1775,7 +1984,7 @@
     document.addEventListener("visibilitychange", syncOnResume);
     window.addEventListener("focus", syncOnResume);
     window.addEventListener("online", () => {
-      if (state.config.autoSync && state.config.sheetsUrl) {
+      if (state.config.autoSync) {
         if (hasPendingSync()) pushToGoogleSheets(true);
         else pullFromGoogleSheets(true);
       }
@@ -1785,7 +1994,7 @@
     setInterval(() => {
       if (document.visibilityState !== "visible") return;
       if (navigator.onLine === false) return;
-      if (!state.config.autoSync || !state.config.sheetsUrl) return;
+      if (!state.config.autoSync) return;
       if (isPushing || isPulling) return;
       if (hasPendingSync()) {
         pushToGoogleSheets(true);

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
 </head>
 <body>
   <div class="app-shell">
@@ -140,6 +140,9 @@
           </button>
           <button class="btn btn-outline" id="btnExportCSV">
             📊 Xuất Excel (CSV)
+          </button>
+          <button class="btn btn-outline" id="btnTuitionReminder" title="Bật/tắt nhắc nộp học phí trên app của học sinh">
+            🔔 Nhắc HS trên App
           </button>
         </div>
       </div>
@@ -499,10 +502,66 @@
     </div>
   </div>
 
+  <!-- Modal Nhắc Học Phí Trên App Học Sinh -->
+  <div class="modal-backdrop" id="reminderModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🔔 Nhắc Nộp Học Phí Trên App Học Sinh</h3>
+        <button class="modal-close" data-close="reminderModal">&times;</button>
+      </div>
+      <form id="reminderForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="switch-label" style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;">
+              <input type="checkbox" id="remEnabled" style="width:18px;height:18px;" />
+              <span>Bật chế độ nhắc nộp học phí trên App của học sinh</span>
+            </label>
+            <small class="hint">Khi bật, học sinh nào chưa đóng đủ học phí (thuộc phạm vi bên dưới) sẽ thấy thông báo nhắc ngay khi mở App Lớp Học.</small>
+          </div>
+
+          <div class="form-group">
+            <label>Phạm vi áp dụng (Tháng <span id="remMonthLabel"></span>)</label>
+            <select id="remScope">
+              <option value="ALL">Tất cả các lớp (tất cả HS còn nợ / chưa đóng)</option>
+              <option value="CLASSES">Chỉ những lớp được chọn</option>
+              <option value="STUDENTS">Chỉ riêng vài bạn được chọn</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="remClassesGroup" style="display:none;">
+            <label>Chọn các lớp muốn nhắc</label>
+            <div id="remClassesList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+          </div>
+
+          <div class="form-group" id="remStudentsGroup" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <label style="margin:0;">Chọn học sinh muốn nhắc (<span id="remStuSelectedCount">0</span>)</label>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" id="remSelectUnpaidBtn">Chọn tất cả còn nợ</button>
+                <button type="button" class="btn btn-outline btn-sm" id="remClearStuBtn">Bỏ chọn</button>
+              </div>
+            </div>
+            <input type="text" id="remStuSearch" placeholder="Tìm tên hoặc lớp học sinh..." style="margin-bottom:8px;" />
+            <div id="remStudentsList" style="max-height:220px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Nội dung nhắc nhở (hiển thị cho học sinh)</label>
+            <textarea id="remDeadlineText" rows="2" placeholder="VD: Hạn hoàn thành học phí trước ngày 20 hàng tháng. Em nhắc phụ huynh hoàn thành giúp thầy nhé!"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="reminderModal">Đóng</button>
+          <button type="submit" class="btn btn-primary">💾 Lưu &amp; Gửi lên App HS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="data.js?v=30"></script>
-  <script src="app.js?v=30"></script>
+  <script src="data.js?v=31"></script>
+  <script src="app.js?v=31"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {
