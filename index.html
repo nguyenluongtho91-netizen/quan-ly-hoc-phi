@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=32" />
-  <link rel="stylesheet" href="style.css?v=39" />
+  <link rel="stylesheet" href="style.css?v=40" />
 </head>
 
 <body>
@@ -42,6 +42,9 @@
         </button>
         <button class="btn btn-primary" id="btnPushSheets" title="Lưu dữ liệu lên Google Sheets">
           ☁ Đồng bộ lên Sheets
+        </button>
+        <button class="btn btn-outline" id="btnExitTuition" onclick="if(window.parent!==window){window.parent.postMessage('closeTuitionManager','*');}else{window.history.length>1?window.history.back():window.close();}" title="Thoát về Lớp học">
+          ← Thoát
         </button>
       </div>
     </header>
@@ -594,8 +597,8 @@
 
   <script src="data.js?v=32"></script>
   <script src="app.js?v=32"></script>
-  <script src="data.js?v=39"></script>
-  <script src="app.js?v=39"></script>
+  <script src="data.js?v=40"></script>
+  <script src="app.js?v=40"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {
