@@ -749,8 +749,8 @@ body {
   inset: 0;
   background: rgba(15, 23, 42, 0.5);
   display: none;
-  place-items: center;
-  padding: 16px;
+  place-items: stretch;
+  padding: 0;
   z-index: 100;
 }
 
@@ -761,10 +761,46 @@ body {
 .modal {
   background: #fff;
   width: 100%;
-  max-width: 480px;
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+  height: 100%;
+  max-width: 100%;
+  max-height: 100vh;
+  border-radius: 0;
+  padding: 20px 24px;
+  box-shadow: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.modal .form-group select,
+.modal .form-group textarea,
+.modal .form-group input[type="text"],
+.modal .form-group input[type="number"],
+.modal .form-group input[type="date"],
+.modal .form-group input[type="tel"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+#remStudentsList {
+  max-height: 45vh !important;
 }
 
 .modal-header {
