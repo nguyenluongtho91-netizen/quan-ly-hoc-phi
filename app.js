@@ -239,6 +239,52 @@
     ].join("\n");
   }
 
+  function buildTuitionFollowUpMessage(student, selectedMonth) {
+    const monthsSet = new Set([
+      selectedMonth,
+      ...Object.keys(state.sessions || {}),
+      ...Object.keys(state.tuition || {})
+    ]);
+    const months = Array.from(monthsSet).filter(Boolean).sort();
+
+    const unpaidItems = [];
+    for (const m of months) {
+      const rec = getTuitionRecord(m, student);
+      if (rec.remaining > 0) unpaidItems.push({ month: m, rec });
+    }
+    if (unpaidItems.length === 0) {
+      const curRec = getTuitionRecord(selectedMonth, student);
+      unpaidItems.push({ month: selectedMonth, rec: curRec });
+    }
+
+    const totalRemaining = unpaidItems.reduce((sum, item) => sum + item.rec.remaining, 0);
+    const monthLines = unpaidItems
+      .map(({ month, rec }) => {
+        const mNum = parseInt((month.split("-")[1] || "0"), 10);
+        const yNum = month.split("-")[0] || "";
+        const mLabel = mNum && yNum ? `Tháng ${mNum}/${yNum}` : month;
+        const sessText = rec.sessions > 0 ? ` (${rec.sessions} buổi)` : "";
+        return `• ${mLabel}${sessText}: ${formatVND(rec.remaining)}`;
+      })
+      .join("\n");
+    const totalLine = unpaidItems.length > 1 ? `\n👉 Tổng cộng: ${formatVND(totalRemaining)}` : "";
+
+    return [
+      `Thầy chào quý phụ huynh cháu ${student.name} (Lớp ${student.className}) ạ!`,
+      "",
+      "Có thể tin nhắn trước của thầy bị trôi nên thầy xin phép nhắn lại hỏi thăm gia đình mình một chút về khoản học phí đợt này của cháu ạ:",
+      monthLines + totalLine,
+      "",
+      "Không biết gia đình mình đã chuyển khoản học phí chưa ạ? Nếu đã chuyển rồi thì phụ huynh gửi giúp thầy ảnh biên lai để thầy tiện kiểm tra và cập nhật thông tin học phí cho cháu nhé.",
+      "",
+      "Nếu chưa chuyển, phụ huynh có thể chuyển giúp thầy theo thông tin:",
+      "• STK: 1070493932 – Vietcombank (HKD Nguyễn Lương Thọ)",
+      `• Nội dung CK: ${student.name} Lop ${student.className}`,
+      "",
+      "Mong quý phụ huynh thông cảm nếu tin nhắn làm phiền gia đình ạ. Thầy trân trọng cảm ơn quý phụ huynh nhiều ạ!"
+    ].join("\n");
+  }
+
   async function copyTextToClipboard(text) {
     try {
       if (navigator.clipboard && window.isSecureContext) {
@@ -484,6 +530,7 @@
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${r.remaining > 0 ? `<button class="btn btn-success btn-sm btn-quick-pay" data-sid="${s.id}" title="Chạm để xác nhận đã thu & copy tin nhắn gửi phụ huynh">✓ Đã thu</button>` : ""}
                 <button class="btn btn-outline btn-sm btn-copy-msg" data-sid="${s.id}" title="Copy tin nhắn thông báo/cảm ơn gửi phụ huynh">📋 Copy</button>
+                ${r.remaining > 0 ? `<button class="btn btn-outline btn-sm btn-copy-remind" data-sid="${s.id}" title="Copy tin nhắn nhắc lại khéo léo gửi phụ huynh khi tin trước bị trôi">💬 Nhắc PH</button>` : ""}
                 <button class="btn btn-outline btn-sm btn-open-pay" data-sid="${s.id}">Chi tiết</button>
                 <button class="btn btn-outline btn-sm btn-del-stu" data-sid="${s.id}" title="Xóa học sinh khỏi danh sách" style="color:var(--red);border-color:#fecaca;">🗑️</button>
               </div>
@@ -573,6 +620,22 @@
             ? isPaid
               ? `📋 Đã copy tin nhắn cảm ơn của ${stu.name}!`
               : `📋 Đã copy thông báo học phí của ${stu.name}!`
+            : "Không thể copy tự động!",
+          copied ? "success" : "error"
+        );
+      });
+    });
+
+    tbody.querySelectorAll(".btn-copy-remind").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sid = btn.dataset.sid;
+        const stu = state.students.find((x) => x.id === sid);
+        if (!stu) return;
+        const msg = buildTuitionFollowUpMessage(stu, month);
+        const copied = await copyTextToClipboard(msg);
+        showToast(
+          copied
+            ? `💬 Đã copy tin nhắn nhắc học phí của ${stu.name}!`
             : "Không thể copy tự động!",
           copied ? "success" : "error"
         );
