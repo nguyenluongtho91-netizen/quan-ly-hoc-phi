@@ -3263,8 +3263,8 @@ window.DEFAULT_APP_DATA = {
         "note": ""
       },
       "1105": {
-        "manualSessions": 7,
-        "adjustment": 80000,
+        "manualSessions": 8,
+        "adjustment": 0,
         "amountPaid": 0,
         "method": "",
         "paidDate": "",
@@ -3279,40 +3279,40 @@ window.DEFAULT_APP_DATA = {
         "note": ""
       },
       "1107": {
-        "manualSessions": 7,
-        "adjustment": 80000,
+        "manualSessions": 8,
+        "adjustment": 0,
         "amountPaid": 640000,
         "method": "Chuyển khoản",
         "paidDate": "2026-11-30",
         "note": "Đã nộp T11"
       },
       "1108": {
-        "manualSessions": 7,
-        "adjustment": 50000,
+        "manualSessions": 8,
+        "adjustment": 0,
         "amountPaid": 400000,
         "method": "Chuyển khoản",
         "paidDate": "2026-11-30",
         "note": "Đã nộp T11"
       },
       "1109": {
-        "manualSessions": 7,
-        "adjustment": 80000,
+        "manualSessions": 8,
+        "adjustment": 0,
         "amountPaid": 640000,
         "method": "Chuyển khoản",
         "paidDate": "2026-11-30",
         "note": "Đã nộp T11"
       },
       "1110": {
-        "manualSessions": 7,
-        "adjustment": 80000,
+        "manualSessions": 8,
+        "adjustment": 0,
         "amountPaid": 0,
         "method": "",
         "paidDate": "",
         "note": ""
       },
       "1111": {
-        "manualSessions": 7,
-        "adjustment": 80000,
+        "manualSessions": 8,
+        "adjustment": 0,
         "amountPaid": 0,
         "method": "",
         "paidDate": "",
