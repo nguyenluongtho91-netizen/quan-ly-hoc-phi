@@ -270,14 +270,14 @@
     const totalLine = unpaidItems.length > 1 ? `\n👉 Tổng cộng: ${formatVND(totalRemaining)}` : "";
 
     return [
-      `Thầy chào quý phụ huynh cháu ${student.name} (Lớp ${student.className}) ạ!`,
+      `Thầy chào phụ huynh cháu ${student.name} (Lớp ${student.className}) ạ!`,
       "",
-      "Có thể tin nhắn trước của thầy bị trôi nên thầy xin phép nhắn lại hỏi thăm quý phụ huynh một chút về học phí đợt này của cháu:",
+      "Có thể tin nhắn trước của thầy bị trôi nên thầy xin phép nhắn lại hỏi thăm phụ huynh một chút về học phí đợt này của cháu:",
       monthLines + totalLine,
       "",
       "Không biết phụ huynh đã chuyển khoản học phí chưa? Nếu đã chuyển rồi thì phụ huynh gửi giúp thầy ảnh biên lai để thầy tiện kiểm tra và cập nhật thông tin học phí cho cháu nhé.",
       "",
-      "Mong quý phụ huynh thông cảm. Thầy trân trọng cảm ơn quý phụ huynh nhiều ạ!"
+      "Mong phụ huynh thông cảm. Thầy cảm ơn phụ huynh nhiều ạ!"
     ].join("\n");
   }
 
