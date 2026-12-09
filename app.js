@@ -272,12 +272,12 @@
     return [
       `Thầy chào quý phụ huynh cháu ${student.name} (Lớp ${student.className}) ạ!`,
       "",
-      "Có thể tin nhắn trước của thầy bị trôi nên thầy xin phép nhắn lại hỏi thăm gia đình mình một chút về khoản học phí đợt này của cháu ạ:",
+      "Có thể tin nhắn trước của thầy bị trôi nên thầy xin phép nhắn lại hỏi thăm quý phụ huynh một chút về khoản học phí đợt này của cháu ạ:",
       monthLines + totalLine,
       "",
-      "Không biết gia đình mình đã chuyển khoản học phí chưa ạ? Nếu đã chuyển rồi thì phụ huynh gửi giúp thầy ảnh biên lai để thầy tiện kiểm tra và cập nhật thông tin học phí cho cháu nhé.",
+      "Không biết phụ huynh đã chuyển khoản học phí chưa ạ? Nếu đã chuyển rồi thì phụ huynh gửi giúp thầy ảnh biên lai để thầy tiện kiểm tra và cập nhật thông tin học phí cho cháu nhé.",
       "",
-      "Mong quý phụ huynh thông cảm nếu tin nhắn làm phiền gia đình ạ. Thầy trân trọng cảm ơn quý phụ huynh nhiều ạ!"
+      "Mong quý phụ huynh thông cảm nếu tin nhắn làm phiền ạ. Thầy trân trọng cảm ơn quý phụ huynh nhiều ạ!"
     ].join("\n");
   }
 
@@ -838,9 +838,9 @@
                   </thead>
                   <tbody>
                     ${sessions.length === 0
-              ? `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:16px;white-space:normal;">Chưa có buổi học nào trong tháng ${month} cho Lớp ${cls}. Bấm <strong>"📅 Tạo buổi theo lịch tháng"</strong> ở trên để tạo tự động.</td></tr>`
-              : rows
-            }
+            ? `<tr><td colspan="3" style="text-align:center;color:#64748b;padding:16px;white-space:normal;">Chưa có buổi học nào trong tháng ${month} cho Lớp ${cls}. Bấm <strong>"📅 Tạo buổi theo lịch tháng"</strong> ở trên để tạo tự động.</td></tr>`
+            : rows
+          }
                   </tbody>
                 </table>
               </div>
@@ -1249,7 +1249,7 @@
           credentials: "omit",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "syncAll", payload })
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       lastSyncedPayloadHash = payloadHash;
@@ -1626,14 +1626,14 @@
       if (added > 0) {
         saveState();
         // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
-    let changedInit = false;
-    for (const m of Object.keys(state.sessions || {})) {
-      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
-    }
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
-    if (changedInit) saveState(false);
+        let changedInit = false;
+        for (const m of Object.keys(state.sessions || {})) {
+          if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
+        }
+        if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+        if (changedInit) saveState(false);
 
-    renderAll();
+        renderAll();
       }
       showToast(`Đã thêm ${added} học sinh${skipped ? ` (bỏ qua ${skipped} tên trùng)` : ""}!`, "success");
     });
@@ -1691,14 +1691,14 @@
       $("#studentModal").classList.remove("open");
       saveState();
       // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
-    let changedInit = false;
-    for (const m of Object.keys(state.sessions || {})) {
-      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
-    }
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
-    if (changedInit) saveState(false);
+      let changedInit = false;
+      for (const m of Object.keys(state.sessions || {})) {
+        if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
+      }
+      if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+      if (changedInit) saveState(false);
 
-    renderAll();
+      renderAll();
     });
 
     // Payment modal submit
@@ -1858,14 +1858,14 @@
       }
       saveState();
       // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
-    let changedInit = false;
-    for (const m of Object.keys(state.sessions || {})) {
-      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
-    }
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
-    if (changedInit) saveState(false);
+      let changedInit = false;
+      for (const m of Object.keys(state.sessions || {})) {
+        if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
+      }
+      if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+      if (changedInit) saveState(false);
 
-    renderAll();
+      renderAll();
       showToast("Đã lưu đơn giá học phí!", "success");
     });
 
@@ -1886,14 +1886,14 @@
       state = structuredClone(DEFAULT_APP_DATA);
       saveState(false);
       // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
-    let changedInit = false;
-    for (const m of Object.keys(state.sessions || {})) {
-      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
-    }
-    if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
-    if (changedInit) saveState(false);
+      let changedInit = false;
+      for (const m of Object.keys(state.sessions || {})) {
+        if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
+      }
+      if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
+      if (changedInit) saveState(false);
 
-    renderAll();
+      renderAll();
       showToast("Đã khôi phục dữ liệu mặc định!", "success");
     });
 
