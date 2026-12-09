@@ -525,7 +525,8 @@
             <td data-label="Thao tác">
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${r.remaining > 0 ? `<button class="btn btn-success btn-sm btn-quick-pay" data-sid="${s.id}" title="Chạm để xác nhận đã thu & copy tin nhắn gửi phụ huynh">✓ Đã thu</button>` : ""}
-                <button class="btn btn-outline btn-sm btn-copy-msg" data-sid="${s.id}" title="Copy tin nhắn nhắc/cảm ơn gửi phụ huynh">📋 Copy</button>
+                <button class="btn btn-outline btn-sm btn-copy-msg" data-sid="${s.id}" title="Copy tin nhắn thông báo (có STK) hoặc cảm ơn gửi phụ huynh">📋 Copy</button>
+                ${r.remaining > 0 ? `<button class="btn btn-outline btn-sm btn-copy-remind" data-sid="${s.id}" title="Copy tin nhắn nhắc lại (không STK) gửi phụ huynh">💬 Nhắc PH</button>` : ""}
                 <button class="btn btn-outline btn-sm btn-open-pay" data-sid="${s.id}">Chi tiết</button>
                 <button class="btn btn-outline btn-sm btn-del-stu" data-sid="${s.id}" title="Xóa học sinh khỏi danh sách" style="color:var(--red);border-color:#fecaca;">🗑️</button>
               </div>
@@ -608,13 +609,29 @@
         const isPaid = r.status === "PAID" && r.remaining === 0;
         const msg = isPaid
           ? buildThankYouMessage(stu, month, r.amountPaid)
-          : buildTuitionFollowUpMessage(stu, month);
+          : buildTuitionNoticeMessage(stu, month);
         const copied = await copyTextToClipboard(msg);
         showToast(
           copied
             ? isPaid
               ? `📋 Đã copy tin nhắn cảm ơn của ${stu.name}!`
-              : `📋 Đã copy tin nhắn nhắc học phí của ${stu.name}!`
+              : `📋 Đã copy thông báo học phí (có STK) của ${stu.name}!`
+            : "Không thể copy tự động!",
+          copied ? "success" : "error"
+        );
+      });
+    });
+
+    tbody.querySelectorAll(".btn-copy-remind").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sid = btn.dataset.sid;
+        const stu = state.students.find((x) => x.id === sid);
+        if (!stu) return;
+        const msg = buildTuitionFollowUpMessage(stu, month);
+        const copied = await copyTextToClipboard(msg);
+        showToast(
+          copied
+            ? `💬 Đã copy tin nhắn nhắc phụ huynh của ${stu.name}!`
             : "Không thể copy tự động!",
           copied ? "success" : "error"
         );

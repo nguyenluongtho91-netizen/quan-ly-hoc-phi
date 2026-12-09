@@ -1,10 +1,10 @@
-const CACHE_NAME = "hoc-phi-v38";
+const CACHE_NAME = "hoc-phi-v39";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=38",
-  "./data.js?v=38",
-  "./app.js?v=38",
+  "./style.css?v=39",
+  "./data.js?v=39",
+  "./app.js?v=39",
   "./icon-192.png",
   "./icon-512.png",
   "./manifest.json"
