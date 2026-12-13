@@ -4,6 +4,7 @@
   const FIREBASE_BASE = "https://apphoahoc-191e9-default-rtdb.asia-southeast1.firebasedatabase.app";
   const FIREBASE_PREFIX = "363h6dgkbshim8ys";
   const FIREBASE_APP_URL = `${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app.json`;
+  const FIREBASE_CLASSES_URL = `${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/classes.json`;
   const FIREBASE_NOTICE_URL = `${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_notices.json`;
 
   let syncDebounceTimer = null;
@@ -1280,6 +1281,51 @@
     }
   }
 
+  async function syncStudentsFromClassManager() {
+    try {
+      const res = await fetch(`${FIREBASE_CLASSES_URL}?_t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return false;
+      const classesObj = await res.json();
+      if (!classesObj || typeof classesObj !== "object") return false;
+      if (!Array.isArray(state.students) || !state.students.length) return false;
+
+      const byId = new Map();
+      state.students.forEach((stu) => {
+        if (stu && stu.id) byId.set(String(stu.id).trim().toUpperCase(), stu);
+      });
+
+      let changed = false;
+      Object.values(classesObj).forEach((cl) => {
+        if (!cl) return;
+        const scList = Array.isArray(cl.sc) ? cl.sc : (cl.sc ? Object.values(cl.sc) : []);
+        scList.forEach((st) => {
+          if (!st || !st.c || !st.n) return;
+          const codeU = String(st.c).trim().toUpperCase();
+          const newName = String(st.n).replace(/\s+/g, " ").trim();
+          if (!newName) return;
+          const hit = byId.get(codeU);
+          if (!hit) return;
+          const localTs = Number(hit.nameUpdatedAt || 0);
+          const remoteTs = Number(st.u || 0);
+          if (hit.name !== newName && !(localTs && localTs > remoteTs)) {
+            hit.name = newName;
+            if (remoteTs) hit.nameUpdatedAt = remoteTs;
+            changed = true;
+          }
+        });
+      });
+
+      if (changed) {
+        saveState(true);
+        lastSyncedPayloadHash = computePayloadHash(getPayloadSnapshot());
+        renderAll();
+      }
+      return changed;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function pullFromGoogleSheets(silent = false, options = {}) {
     const url = (state.config.sheetsUrl || "").trim();
     if (isPulling || isPushing) return;
@@ -1323,6 +1369,7 @@
         if (silent && lastSyncedPayloadHash && remoteHash === lastSyncedPayloadHash) {
           dot.className = "dot online";
           $("#syncStatusText").textContent = "Đã đồng bộ Cloud";
+          syncStudentsFromClassManager();
           return;
         }
 
@@ -1351,9 +1398,8 @@
         $("#syncStatusText").textContent = "Đã đồng bộ Cloud";
         if (!silent) {
           showToast("Đã tải dữ liệu mới nhất từ Cloud!", "success");
-        } else if (!options.isInitial) {
-          showToast("Đã tự động cập nhật dữ liệu mới!", "success");
         }
+        syncStudentsFromClassManager();
       } else {
         dot.className = "dot online";
         $("#syncStatusText").textContent = "Đã kết nối Cloud";
@@ -1363,6 +1409,7 @@
           return;
         }
         if (!silent) showToast("Cloud chưa có dữ liệu, hãy bấm Đồng bộ lên Cloud.", "error");
+        syncStudentsFromClassManager();
       }
     } catch (err) {
       dot.className = "dot offline";
@@ -2046,6 +2093,12 @@
       if (state.config.autoSync) {
         if (hasPendingSync()) pushToGoogleSheets(true);
         else pullFromGoogleSheets(true);
+      }
+    });
+
+    window.addEventListener("message", (e) => {
+      if (e && e.data && e.data.type === "syncRosterFromClassManager") {
+        syncStudentsFromClassManager();
       }
     });
 
