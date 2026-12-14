@@ -43,7 +43,9 @@
         <button class="btn btn-primary" id="btnPushSheets" title="Lưu dữ liệu lên Google Sheets">
           ☁ Đồng bộ lên Sheets
         </button>
-        <button class="btn btn-outline" id="btnExitTuition" onclick="if(window.parent!==window){window.parent.postMessage('closeTuitionManager','*');}else{window.history.length>1?window.history.back():window.close();}" title="Thoát về Lớp học">
+        <button class="btn btn-outline" id="btnExitTuition"
+          onclick="if(window.parent!==window){window.parent.postMessage('closeTuitionManager','*');}else{window.history.length>1?window.history.back():window.close();}"
+          title="Thoát về Lớp học">
           ← Thoát
         </button>
       </div>
@@ -302,9 +304,11 @@
                 tính mới (ví dụ: <em>Quản Lý Học Phí</em>).</li>
               <li>Vào menu <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>.</li>
               <li>Xóa code cũ, dán toàn bộ nội dung file <code>Code.gs</code> (nằm cùng thư mục app) vào và bấm
-                <strong>Lưu</strong>.</li>
+                <strong>Lưu</strong>.
+              </li>
               <li>Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)</strong> → Chọn loại
-                <strong>Ứng dụng web (Web app)</strong>.</li>
+                <strong>Ứng dụng web (Web app)</strong>.
+              </li>
               <li>Mục <em>Ai có quyền truy cập</em> chọn <strong>Bất kỳ ai (Anyone)</strong> → Bấm <strong>Triển
                   khai</strong>, cấp quyền, rồi copy URL dán vào ô trên.</li>
             </ol>
@@ -596,7 +600,8 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="data.js?v=40"></script>
-  <script src="app.js?v=44"></script>
+  <script src="app.js?v=43"></script>
+  <script src="app.js?v=45"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {
