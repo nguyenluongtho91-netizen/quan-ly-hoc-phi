@@ -48,7 +48,7 @@
       merged[m] = {};
       for (const sid of sids) {
         const lRec = lm[sid];
-        const rRec = rm[sid];
+        const rRec s = rm[id];.
         if (lRec && !rRec) {
           merged[m][sid] = lRec;
           if (isRecordPaidOrEdited(lRec)) localWonAny = true;
@@ -93,7 +93,7 @@
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(rec.updatedAt)
-        }).catch(() => {});
+        }).catch(() => { });
         if (state.config.reminder) {
           publishTuitionNotices(true);
         }
@@ -574,7 +574,8 @@
       if (search) {
         const nameLower = s.name.toLowerCase();
         const nameNoAccent = removeAccents(s.name);
-        if (!nameLower.includes(search) && !nameNoAccent.includes(searchNoAccent)) return false;
+        const idLower = String(s.id || "").toLowerCase();
+        if (!nameLower.includes(search) && !nameNoAccent.includes(searchNoAccent) && !idLower.includes(search)) return false;
       }
       const r = getTuitionRecord(month, s);
       if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
@@ -1121,6 +1122,7 @@
       return (
         s.name.toLowerCase().includes(search) ||
         removeAccents(s.name).includes(searchNoAccent) ||
+        String(s.id || "").toLowerCase().includes(search) ||
         (s.phone || "").toLowerCase().includes(search)
       );
     });
@@ -1395,6 +1397,7 @@
       });
 
       const realClasses = new Set(["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"]);
+      const ignoreCodes = new Set(["0000", "2222", "3333", "THAYTHO", "9033", "8004"]);
       const ignoreCodes = new Set(["0000", "2222", "THAYTHO", "9033", "8004", "1012", "1222", "1224"]);
       const chemClasses = new Set(["8B", "10", "11", "12"]);
 
@@ -2104,7 +2107,7 @@
         .map((s) => ({ s, r: getTuitionRecord(month, s) }))
         .filter(({ s }) => {
           if (!q) return true;
-          return removeAccents(`${s.name} ${s.className}`).includes(q);
+          return removeAccents(`${s.id || ""} ${s.name} ${s.className}`).includes(q);
         })
         .sort((a, b) => (b.r.remaining - a.r.remaining) || a.s.className.localeCompare(b.s.className));
 
