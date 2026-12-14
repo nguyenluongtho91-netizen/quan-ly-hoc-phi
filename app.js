@@ -1394,17 +1394,37 @@
         if (stu && stu.id) byId.set(String(stu.id).trim().toUpperCase(), stu);
       });
 
+      const realClasses = new Set(["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"]);
+      const ignoreCodes = new Set(["0000", "2222", "3333", "THAYTHO", "9033", "8004"]);
+      const chemClasses = new Set(["8B", "10", "11", "12"]);
+
       let changed = false;
       Object.values(classesObj).forEach((cl) => {
         if (!cl) return;
+        const cName = String(cl.name || "").trim();
         const scList = Array.isArray(cl.sc) ? cl.sc : (cl.sc ? Object.values(cl.sc) : []);
         scList.forEach((st) => {
           if (!st || !st.c || !st.n) return;
           const codeU = String(st.c).trim().toUpperCase();
           const newName = String(st.n).replace(/\s+/g, " ").trim();
-          if (!newName) return;
+          if (!newName || /THỬ NGHIỆM/i.test(newName)) return;
           const hit = byId.get(codeU);
-          if (!hit) return;
+          if (!hit) {
+            if (realClasses.has(cName) && !ignoreCodes.has(codeU)) {
+              const newStu = {
+                id: codeU,
+                name: newName,
+                className: cName,
+                phone: "",
+                note: chemClasses.has(cName) ? "Hóa" : "Toán",
+                active: true
+              };
+              state.students.push(newStu);
+              byId.set(codeU, newStu);
+              changed = true;
+            }
+            return;
+          }
           const localTs = Number(hit.nameUpdatedAt || 0);
           const remoteTs = Number(st.u || 0);
           if (hit.name !== newName && !(localTs && localTs > remoteTs)) {
