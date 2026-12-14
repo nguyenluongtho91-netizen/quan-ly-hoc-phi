@@ -48,7 +48,7 @@
       merged[m] = {};
       for (const sid of sids) {
         const lRec = lm[sid];
-        const rRec s = rm[id];.
+        const rRec = rm[sid];
         if (lRec && !rRec) {
           merged[m][sid] = lRec;
           if (isRecordPaidOrEdited(lRec)) localWonAny = true;
@@ -1397,7 +1397,6 @@
       });
 
       const realClasses = new Set(["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"]);
-      const ignoreCodes = new Set(["0000", "2222", "3333", "THAYTHO", "9033", "8004"]);
       const ignoreCodes = new Set(["0000", "2222", "THAYTHO", "9033", "8004", "1012", "1222", "1224"]);
       const chemClasses = new Set(["8B", "10", "11", "12"]);
 
