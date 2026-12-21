@@ -55,16 +55,25 @@
         } else if (!lRec && rRec) {
           merged[m][sid] = rRec;
         } else if (lRec && rRec) {
+          const lPaid = Number(lRec.amountPaid || 0);
+          const rPaid = Number(rRec.amountPaid || 0);
+          const lHasPaid = lPaid > 0 || Boolean(lRec.paidDate);
+          const rHasPaid = rPaid > 0 || Boolean(rRec.paidDate);
           const lTs = parseRecordTs(lRec);
           const rTs = parseRecordTs(rRec);
-          if (lTs > rTs) {
+
+          // Không bao giờ để bản ghi chưa thu ghi đè mất bản ghi đã thu (trừ khi cố ý xóa tiền ở modal)
+          if (lHasPaid && !rHasPaid && !(rRec.clearedPaid && rTs > lTs)) {
+            merged[m][sid] = lRec;
+            localWonAny = true;
+          } else if (rHasPaid && !lHasPaid && !(lRec.clearedPaid && lTs > rTs)) {
+            merged[m][sid] = rRec;
+          } else if (lTs > rTs) {
             merged[m][sid] = lRec;
             localWonAny = true;
           } else if (rTs > lTs) {
             merged[m][sid] = rRec;
           } else {
-            const lPaid = Number(lRec.amountPaid || 0);
-            const rPaid = Number(rRec.amountPaid || 0);
             if (lPaid > rPaid) {
               merged[m][sid] = lRec;
               localWonAny = true;
@@ -81,26 +90,32 @@
   async function patchTuitionRecordToCloud(month, sid, rec) {
     if (!month || !sid || !rec) return;
     try {
-      rec.updatedAt = new Date().toISOString();
+      rec.updatedAt = rec.updatedAt || new Date().toISOString();
       const url = `${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app/tuition/${encodeURIComponent(month)}/${encodeURIComponent(sid)}.json`;
       const res = await fetch(url, {
         method: "PUT",
+        keepalive: true,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(rec)
       });
-      if (res.ok) {
-        await fetch(`${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app/updatedAt.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(rec.updatedAt)
-        }).catch(() => { });
-        if (state.config.reminder) {
-          publishTuitionNotices(true);
-        }
+      if (!res.ok) {
+        throw new Error("HTTP " + res.status);
+      }
+      fetch(`${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app/updatedAt.json`, {
+        method: "PUT",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rec.updatedAt)
+      }).catch(() => { });
+      if (state.config.reminder) {
+        publishTuitionNotices(true);
+      }
+      if (!syncDebounceTimer && !isPushing) {
         setSyncBadge("online", "Đã đồng bộ Cloud");
       }
     } catch (e) {
       setPendingSync(true);
+      setSyncBadge("offline", "Chờ đồng bộ Cloud");
     }
   }
 
@@ -652,7 +667,9 @@
         const val = Math.max(0, parseInt(e.target.value, 10) || 0);
         const rec = ensureTuitionRecord(month, sid);
         rec.manualSessions = val;
+        rec.updatedAt = new Date().toISOString();
         saveState();
+        patchTuitionRecordToCloud(month, sid, rec);
         renderSummary();
         renderTuitionTable();
       });
@@ -684,6 +701,7 @@
         const r = getTuitionRecord(month, stu);
         const rec = ensureTuitionRecord(month, sid);
         rec.amountPaid = r.expected;
+        delete rec.clearedPaid;
         if (!rec.method) rec.method = "Chuyển khoản";
         if (!rec.paidDate) rec.paidDate = getTodayISO();
         rec.updatedAt = new Date().toISOString();
@@ -1329,6 +1347,19 @@
     $("#syncStatusText").textContent = "Đang đồng bộ...";
 
     try {
+      // Trộn trước dữ liệu học phí mới nhất từ Cloud để không bao giờ ghi đè mất lượt đã thu từ máy khác/patch
+      try {
+        const curTuitionRes = await fetch(`${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app/tuition.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (curTuitionRes.ok) {
+          const remoteTuition = await curTuitionRes.json();
+          if (remoteTuition && typeof remoteTuition === "object") {
+            const mergeRes = mergeTuitionMaps(state.tuition, remoteTuition);
+            state.tuition = mergeRes.merged;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          }
+        }
+      } catch (_) { }
+
       const payload = getPayloadSnapshot();
       const payloadHash = computePayloadHash(payload);
 
@@ -1516,11 +1547,17 @@
 
         const purgedRemote = purgeRemovedStudents(state);
         generateSessionsForMonth(getCurrentMonth(), true);
-        saveState(purgedRemote || needPushBack);
+        saveState(false);
         lastSyncedPayloadHash = computePayloadHash(getPayloadSnapshot());
 
         renderAll();
-        setSyncBadge("online", needPushBack ? "Đang đồng bộ bù..." : "Đã đồng bộ Cloud");
+        if (purgedRemote || needPushBack) {
+          setSyncBadge("online", "Đang đồng bộ bù...");
+          isPulling = false;
+          pushToGoogleSheets(true);
+        } else {
+          setSyncBadge("online", "Đã đồng bộ Cloud");
+        }
         if (!silent) {
           showToast("Đã tải dữ liệu mới nhất từ Cloud!", "success");
         }
@@ -1655,8 +1692,10 @@
     $("#btnRecalcFromAttendance").addEventListener("click", () => {
       const month = getSelectedMonth();
       if (state.tuition[month]) {
+        const nowIso = new Date().toISOString();
         for (const sid of Object.keys(state.tuition[month])) {
           delete state.tuition[month][sid].manualSessions;
+          state.tuition[month][sid].updatedAt = nowIso;
         }
       }
       saveState();
@@ -1880,9 +1919,16 @@
       const sid = $("#payStudentId").value;
       const stu = state.students.find((x) => x.id === sid);
       const rec = ensureTuitionRecord(month, sid);
+      const prevPaid = Number(rec.amountPaid || 0);
+      const newPaid = Math.max(0, Number($("#payAmountPaid").value || 0));
       rec.manualSessions = Math.max(0, parseInt($("#paySessions").value, 10) || 0);
       rec.adjustment = Number($("#payAdjustment").value || 0);
-      rec.amountPaid = Math.max(0, Number($("#payAmountPaid").value || 0));
+      rec.amountPaid = newPaid;
+      if (newPaid === 0 && prevPaid > 0) {
+        rec.clearedPaid = true;
+      } else if (newPaid > 0) {
+        delete rec.clearedPaid;
+      }
       rec.method = $("#payMethod").value;
       rec.paidDate = $("#payDate").value;
       rec.note = $("#payNote").value.trim();
@@ -2198,11 +2244,19 @@
     if (changedInit) saveState(false);
 
     renderAll();
-    if (hasPendingSync() && state.config.autoSync) {
+    if (hasPendingSync()) {
       pushToGoogleSheets(true);
     } else {
       pullFromGoogleSheets(true, { isInitial: true });
     }
+
+    window.addEventListener("pagehide", () => {
+      if (syncDebounceTimer) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = null;
+        if (hasPendingSync()) pushToGoogleSheets(true);
+      }
+    });
 
     // Tự động đồng bộ 2 chiều khi chuyển tab/mở lại app trên điện thoại hoặc máy tính
     const syncOnResume = () => {
