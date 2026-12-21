@@ -192,9 +192,6 @@
       targetState.students = targetState.students.filter((s) => {
         const sId = String(s.id || "");
         const isTarget =
-          removedIds.has(sId) ||
-          removedIds.has(sId.trim().toUpperCase()) ||
-          (s.name && s.name.trim().toLowerCase() === "nguyễn hoàng thanh tâm");
         if (isTarget) removedIds.add(s.id);
         return !isTarget;
       });
@@ -1593,15 +1590,37 @@
           ]);
           state.config.deletedSessionIds = Array.from(mergedDeletedSess);
         }
+        let needPushBack = false;
         if (Array.isArray(remotePayload.students) && remotePayload.students.length > 0) {
-          state.students = remotePayload.students;
+          const localById = new Map((state.students || []).map((s) => [String(s.id), s]));
+          const remoteById = new Map(remotePayload.students.map((s) => [String(s.id), s]));
+          const mergedStudents = remotePayload.students.map((rStu) => {
+            const lStu = localById.get(String(rStu.id));
+            if (!lStu) return rStu;
+            const lTs = Number(lStu.updatedAt || lStu.nameUpdatedAt || 0);
+            const rTs = Number(rStu.updatedAt || rStu.nameUpdatedAt || 0);
+            if (lTs > rTs) {
+              needPushBack = true;
+              return lStu;
+            }
+            return rStu;
+          });
+          // Giữ lại học sinh mới thêm ở máy này nếu chưa kịp lên Cloud
+          const deletedSet = new Set(Array.isArray(state.config.deletedStudentIds) ? state.config.deletedStudentIds : []);
+          for (const lStu of state.students || []) {
+            const sid = String(lStu.id);
+            if (!remoteById.has(sid) && !deletedSet.has(sid) && Number(lStu.updatedAt || lStu.nameUpdatedAt || 0) > 0) {
+              mergedStudents.push(lStu);
+              needPushBack = true;
+            }
+          }
+          state.students = mergedStudents;
         }
         if (remotePayload.sessions) state.sessions = remotePayload.sessions;
-        let needPushBack = false;
         if (remotePayload.tuition) {
           const mergeRes = mergeTuitionMaps(state.tuition, remotePayload.tuition);
           state.tuition = mergeRes.merged;
-          needPushBack = mergeRes.localWonAny;
+          if (mergeRes.localWonAny) needPushBack = true;
         }
 
         const purgedRemote = purgeRemovedStudents(state);
@@ -1930,11 +1949,24 @@
       if (id) {
         const idx = state.students.findIndex((s) => s.id === id);
         if (idx !== -1) {
-          state.students[idx] = { ...state.students[idx], name, className, phone, customRate, active, startDate, note };
+          const nowTs = Date.now();
+          state.students[idx] = {
+            ...state.students[idx],
+            name,
+            className,
+            phone,
+            customRate,
+            active,
+            startDate,
+            note,
+            nameUpdatedAt: nowTs,
+            updatedAt: nowTs
+          };
         }
         showToast("Đã cập nhật thông tin học sinh!", "success");
       } else {
-        const newId = `HS${className}_${Date.now()}`;
+        const nowTs = Date.now();
+        const newId = `HS${className}_${nowTs}`;
         state.students.push({
           id: newId,
           name,
@@ -1943,7 +1975,9 @@
           customRate,
           active,
           startDate,
-          note
+          note,
+          nameUpdatedAt: nowTs,
+          updatedAt: nowTs
         });
         // Nếu lớp đã có buổi học đúng ngày bắt đầu học, tự động tick có mặt buổi đó luôn
         if (startDate) {
