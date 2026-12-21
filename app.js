@@ -160,12 +160,12 @@
     const dot = $("#syncStatusBadge .dot");
     const txt = $("#syncStatusText");
     if (dot) dot.className = "dot syncing";
-    if (txt) txt.textContent = "Đang chờ đồng bộ...";
+    if (txt) txt.textContent = "Đang đồng bộ ngay...";
     if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(() => {
       syncDebounceTimer = null;
       pushToGoogleSheets(true);
-    }, 700);
+    }, 50);
   }
 
   let state = loadState();
@@ -253,7 +253,7 @@
 
   function saveState(triggerAutoSync = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (triggerAutoSync && state.config.autoSync) {
+    if (triggerAutoSync) {
       scheduleAutoPush();
     }
   }
@@ -2119,7 +2119,6 @@
 
     // Topbar sync buttons
     $("#btnPushSheets").addEventListener("click", () => pushToGoogleSheets(false));
-    $("#btnPullSheets").addEventListener("click", () => pullFromGoogleSheets(false));
 
     // Nhắc nộp học phí trên App học sinh
     let remSelectedStuIds = new Set();
