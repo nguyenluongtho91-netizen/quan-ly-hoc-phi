@@ -192,6 +192,9 @@
       targetState.students = targetState.students.filter((s) => {
         const sId = String(s.id || "");
         const isTarget =
+          removedIds.has(sId) ||
+          removedIds.has(sId.trim().toUpperCase()) ||
+          (s.name && s.name.trim().toLowerCase() === "nguyễn hoàng thanh tâm");
         if (isTarget) removedIds.add(s.id);
         return !isTarget;
       });
