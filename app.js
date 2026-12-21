@@ -136,7 +136,8 @@
       config: {
         rates: state.config.rates,
         schedules: state.config.schedules || {},
-        reminder: state.config.reminder || null
+        reminder: state.config.reminder || null,
+        deletedStudentIds: Array.isArray(state.config.deletedStudentIds) ? state.config.deletedStudentIds : []
       },
       students: state.students,
       sessions: state.sessions,
@@ -149,6 +150,7 @@
       rates: (payload.config && payload.config.rates) || {},
       schedules: (payload.config && payload.config.schedules) || {},
       reminder: (payload.config && payload.config.reminder) || null,
+      deletedStudentIds: (payload.config && payload.config.deletedStudentIds) || [],
       students: payload.students || [],
       sessions: payload.sessions || {},
       tuition: payload.tuition || {}
@@ -174,11 +176,22 @@
     if (!targetState) return false;
     let changed = false;
     const removedIds = new Set(["8004"]);
+    const deletedList = (targetState.config && Array.isArray(targetState.config.deletedStudentIds))
+      ? targetState.config.deletedStudentIds
+      : [];
+    deletedList.forEach((id) => {
+      if (id) {
+        removedIds.add(String(id));
+        removedIds.add(String(id).trim().toUpperCase());
+      }
+    });
     if (Array.isArray(targetState.students)) {
       const before = targetState.students.length;
       targetState.students = targetState.students.filter((s) => {
+        const sId = String(s.id || "");
         const isTarget =
-          removedIds.has(s.id) ||
+          removedIds.has(sId) ||
+          removedIds.has(sId.trim().toUpperCase()) ||
           (s.name && s.name.trim().toLowerCase() === "nguyễn hoàng thanh tâm");
         if (isTarget) removedIds.add(s.id);
         return !isTarget;
@@ -1110,6 +1123,10 @@
     const stu = state.students.find((x) => x.id === sid);
     if (!stu) return;
     if (!confirm(`Xóa học sinh "${stu.name}" (Lớp ${stu.className}) khỏi toàn bộ danh sách?`)) return;
+    if (!Array.isArray(state.config.deletedStudentIds)) state.config.deletedStudentIds = [];
+    const normId = String(sid).trim().toUpperCase();
+    if (!state.config.deletedStudentIds.includes(sid)) state.config.deletedStudentIds.push(sid);
+    if (normId && !state.config.deletedStudentIds.includes(normId)) state.config.deletedStudentIds.push(normId);
     state.students = state.students.filter((x) => x.id !== sid);
     for (const m of Object.keys(state.sessions || {})) {
       const mObj = state.sessions[m] || {};
@@ -1355,6 +1372,7 @@
           if (remoteTuition && typeof remoteTuition === "object") {
             const mergeRes = mergeTuitionMaps(state.tuition, remoteTuition);
             state.tuition = mergeRes.merged;
+            purgeRemovedStudents(state);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           }
         }
@@ -1429,6 +1447,11 @@
 
       const realClasses = new Set(["6A", "7A", "7B", "8A", "8B", "9A", "9B", "10", "11", "12"]);
       const ignoreCodes = new Set(["0000", "2222", "THAYTHO", "9033", "8004", "1012", "1222", "1224"]);
+      if (Array.isArray(state.config.deletedStudentIds)) {
+        state.config.deletedStudentIds.forEach((id) => {
+          if (id) ignoreCodes.add(String(id).trim().toUpperCase());
+        });
+      }
       const chemClasses = new Set(["8B", "10", "11", "12"]);
 
       let changed = false;
@@ -1533,6 +1556,13 @@
         }
         if (remotePayload.config && remotePayload.config.reminder) {
           state.config.reminder = remotePayload.config.reminder;
+        }
+        if (remotePayload.config && Array.isArray(remotePayload.config.deletedStudentIds)) {
+          const mergedDeleted = new Set([
+            ...(Array.isArray(state.config.deletedStudentIds) ? state.config.deletedStudentIds : []),
+            ...remotePayload.config.deletedStudentIds
+          ]);
+          state.config.deletedStudentIds = Array.from(mergedDeleted);
         }
         if (Array.isArray(remotePayload.students) && remotePayload.students.length > 0) {
           state.students = remotePayload.students;
