@@ -137,7 +137,8 @@
         rates: state.config.rates,
         schedules: state.config.schedules || {},
         reminder: state.config.reminder || null,
-        deletedStudentIds: Array.isArray(state.config.deletedStudentIds) ? state.config.deletedStudentIds : []
+        deletedStudentIds: Array.isArray(state.config.deletedStudentIds) ? state.config.deletedStudentIds : [],
+        deletedSessionIds: Array.isArray(state.config.deletedSessionIds) ? state.config.deletedSessionIds : []
       },
       students: state.students,
       sessions: state.sessions,
@@ -151,6 +152,7 @@
       schedules: (payload.config && payload.config.schedules) || {},
       reminder: (payload.config && payload.config.reminder) || null,
       deletedStudentIds: (payload.config && payload.config.deletedStudentIds) || [],
+      deletedSessionIds: (payload.config && payload.config.deletedSessionIds) || [],
       students: payload.students || [],
       sessions: payload.sessions || {},
       tuition: payload.tuition || {}
@@ -198,11 +200,24 @@
       });
       if (targetState.students.length !== before) changed = true;
     }
+    const deletedSessSet = new Set(
+      (targetState.config && Array.isArray(targetState.config.deletedSessionIds))
+        ? targetState.config.deletedSessionIds
+        : []
+    );
     if (targetState.sessions) {
       for (const m of Object.keys(targetState.sessions)) {
         const mObj = targetState.sessions[m] || {};
         for (const cls of Object.keys(mObj)) {
-          const list = mObj[cls] || [];
+          let list = mObj[cls] || [];
+          if (deletedSessSet.size > 0) {
+            const beforeSessLen = list.length;
+            list = list.filter((sess) => !deletedSessSet.has(sess.id));
+            if (list.length !== beforeSessLen) {
+              mObj[cls] = list;
+              changed = true;
+            }
+          }
           for (const sess of list) {
             if (Array.isArray(sess.presentIds)) {
               const beforeLen = sess.presentIds.length;
@@ -846,13 +861,18 @@
       if (onlyIfEmpty && state.sessions[monthStr][cls].length > 0) continue;
 
       const d = new Date(year, monthIdx, 1);
+      const deletedSessSet = new Set(Array.isArray(state.config.deletedSessionIds) ? state.config.deletedSessionIds : []);
       while (d.getMonth() === monthIdx) {
         if (days.includes(d.getDay())) {
           const iso = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const sessId = `S_${cls}_${iso}`;
           const exists = state.sessions[monthStr][cls].some((s) => s.date === iso);
-          if (!exists) {
+          if (!exists && !(onlyIfEmpty && deletedSessSet.has(sessId))) {
+            if (!onlyIfEmpty && deletedSessSet.has(sessId)) {
+              state.config.deletedSessionIds = state.config.deletedSessionIds.filter((x) => x !== sessId);
+            }
             state.sessions[monthStr][cls].push({
-              id: `S_${cls}_${iso}`,
+              id: sessId,
               date: iso,
               presentIds: []
             });
@@ -1101,6 +1121,8 @@
       btn.addEventListener("click", () => {
         const { cls, sess } = btn.dataset;
         if (!confirm("Xóa buổi điểm danh này?")) return;
+        if (!Array.isArray(state.config.deletedSessionIds)) state.config.deletedSessionIds = [];
+        if (!state.config.deletedSessionIds.includes(sess)) state.config.deletedSessionIds.push(sess);
         state.sessions[month][cls] = state.sessions[month][cls].filter((x) => x.id !== sess);
         saveState();
         renderSummary();
@@ -1563,6 +1585,13 @@
             ...remotePayload.config.deletedStudentIds
           ]);
           state.config.deletedStudentIds = Array.from(mergedDeleted);
+        }
+        if (remotePayload.config && Array.isArray(remotePayload.config.deletedSessionIds)) {
+          const mergedDeletedSess = new Set([
+            ...(Array.isArray(state.config.deletedSessionIds) ? state.config.deletedSessionIds : []),
+            ...remotePayload.config.deletedSessionIds
+          ]);
+          state.config.deletedSessionIds = Array.from(mergedDeletedSess);
         }
         if (Array.isArray(remotePayload.students) && remotePayload.students.length > 0) {
           state.students = remotePayload.students;
