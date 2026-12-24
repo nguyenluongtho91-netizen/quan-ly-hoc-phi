@@ -831,11 +831,20 @@
       const days = getWeeklySchedule(cls);
       const list = state.sessions[monthStr][cls];
       if (!Array.isArray(list) || days.length === 0) continue;
+      const strict8B = cls === "8B" && days.length === 1 && days[0] === 6;
       const filtered = list.filter((s) => {
+        const dt = new Date(s.date + "T00:00:00");
+        const onSchedule = days.includes(dt.getDay());
+        if (strict8B && !onSchedule) {
+          if (s.id) {
+            if (!Array.isArray(state.config.deletedSessionIds)) state.config.deletedSessionIds = [];
+            if (!state.config.deletedSessionIds.includes(s.id)) state.config.deletedSessionIds.push(s.id);
+          }
+          return false;
+        }
         const hasAttendance = Array.isArray(s.presentIds) && s.presentIds.length > 0;
         if (hasAttendance) return true;
-        const dt = new Date(s.date + "T00:00:00");
-        return days.includes(dt.getDay());
+        return onSchedule;
       });
       if (filtered.length !== list.length) {
         removed += list.length - filtered.length;
