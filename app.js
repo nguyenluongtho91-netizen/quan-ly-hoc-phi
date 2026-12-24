@@ -1627,6 +1627,16 @@
         }
 
         const purgedRemote = purgeRemovedStudents(state);
+        const prunedMonthsRemote = [];
+        for (const m of Object.keys(state.sessions || {})) {
+          if (pruneEmptyOffScheduleSessions(m) > 0) {
+            prunedMonthsRemote.push(m);
+            needPushBack = true;
+          }
+        }
+        for (const m of prunedMonthsRemote) {
+          generateSessionsForMonth(m, false);
+        }
         generateSessionsForMonth(getCurrentMonth(), true);
         saveState(false);
         lastSyncedPayloadHash = computePayloadHash(getPayloadSnapshot());
@@ -2332,8 +2342,15 @@
 
     // Tự động dọn các buổi trống không thuộc lịch và tạo sẵn lịch buổi học cho tháng hiện tại
     let changedInit = false;
+    const prunedMonthsInit = [];
     for (const m of Object.keys(state.sessions || {})) {
-      if (pruneEmptyOffScheduleSessions(m) > 0) changedInit = true;
+      if (pruneEmptyOffScheduleSessions(m) > 0) {
+        changedInit = true;
+        prunedMonthsInit.push(m);
+      }
+    }
+    for (const m of prunedMonthsInit) {
+      generateSessionsForMonth(m, false);
     }
     if (generateSessionsForMonth(getCurrentMonth(), true) > 0) changedInit = true;
     if (changedInit) saveState(false);
