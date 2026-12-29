@@ -308,28 +308,8 @@
   }
 
   function buildTuitionNoticeMessage(student, selectedMonth) {
-    // Gom các tháng còn nợ/chưa đóng của học sinh (sắp xếp từ cũ đến mới)
-    const monthsSet = new Set([
-      selectedMonth,
-      ...Object.keys(state.sessions || {}),
-      ...Object.keys(state.tuition || {})
-    ]);
-    const months = Array.from(monthsSet).filter(Boolean).sort();
-
-    const unpaidItems = [];
-    for (const m of months) {
-      const rec = getTuitionRecord(m, student);
-      if (rec.remaining > 0) {
-        unpaidItems.push({ month: m, rec });
-      }
-    }
-
-    if (unpaidItems.length === 0) {
-      const curRec = getTuitionRecord(selectedMonth, student);
-      unpaidItems.push({ month: selectedMonth, rec: curRec });
-    }
-
-    const totalRemaining = unpaidItems.reduce((sum, item) => sum + item.rec.remaining, 0);
+    const curRec = getTuitionRecord(selectedMonth, student);
+    const amountDue = curRec.remaining > 0 ? curRec.remaining : (curRec.totalDue || 0);
 
     // Xác định môn học từ ghi chú (nếu có)
     const noteRaw = String(student.note || "");
@@ -338,14 +318,10 @@
     if (/hóa|hoá/i.test(noteRaw)) subjectMatches.push("Hóa");
     const subjectPart = subjectMatches.length > 0 ? ` – ${subjectMatches.join(" & ")}` : "";
 
-    const monthLines = unpaidItems
-      .map(({ month, rec }) => {
-        const mNum = parseInt((month.split("-")[1] || "0"), 10);
-        const yNum = month.split("-")[0] || "";
-        const mLabel = mNum && yNum ? `tháng ${mNum}/${yNum}` : month;
-        return `• Học phí ${mLabel}: ${formatVND(rec.remaining)}`;
-      })
-      .join("\n");
+    const mNum = parseInt((selectedMonth.split("-")[1] || "0"), 10);
+    const yNum = selectedMonth.split("-")[0] || "";
+    const mLabel = mNum && yNum ? `tháng ${mNum}/${yNum}` : selectedMonth;
+    const monthLine = `• Học phí ${mLabel}: ${formatVND(amountDue)}`;
 
     const pad2 = (n) => String(n).padStart(2, "0");
     const now = new Date();
@@ -353,17 +329,12 @@
     const startStr = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`;
     const endStr = `${pad2(due.getDate())}/${pad2(due.getMonth() + 1)}/${due.getFullYear()}`;
 
-    const totalLine =
-      unpaidItems.length > 1
-        ? `\n• Tổng cộng: ${formatVND(totalRemaining)}`
-        : "";
-
     return [
       "Thầy chào quý phụ huynh ạ!",
       "",
       `Thầy gửi thông báo học phí của em ${student.name} (Lớp ${student.className}${subjectPart}):`,
       "",
-      monthLines + totalLine,
+      monthLine,
       `• Thời gian đóng: ${startStr} – ${endStr}`,
       "",
       "💳 Thông tin chuyển khoản:",
@@ -377,40 +348,19 @@
   }
 
   function buildTuitionFollowUpMessage(student, selectedMonth) {
-    const monthsSet = new Set([
-      selectedMonth,
-      ...Object.keys(state.sessions || {}),
-      ...Object.keys(state.tuition || {})
-    ]);
-    const months = Array.from(monthsSet).filter(Boolean).sort();
-
-    const unpaidItems = [];
-    for (const m of months) {
-      const rec = getTuitionRecord(m, student);
-      if (rec.remaining > 0) unpaidItems.push({ month: m, rec });
-    }
-    if (unpaidItems.length === 0) {
-      const curRec = getTuitionRecord(selectedMonth, student);
-      unpaidItems.push({ month: selectedMonth, rec: curRec });
-    }
-
-    const totalRemaining = unpaidItems.reduce((sum, item) => sum + item.rec.remaining, 0);
-    const monthLines = unpaidItems
-      .map(({ month, rec }) => {
-        const mNum = parseInt((month.split("-")[1] || "0"), 10);
-        const yNum = month.split("-")[0] || "";
-        const mLabel = mNum && yNum ? `tháng ${mNum}/${yNum}` : month;
-        return `• Học phí ${mLabel}: ${formatVND(rec.remaining)}`;
-      })
-      .join("\n");
-    const totalLine = unpaidItems.length > 1 ? `\n• Tổng cộng: ${formatVND(totalRemaining)}` : "";
+    const curRec = getTuitionRecord(selectedMonth, student);
+    const amountDue = curRec.remaining > 0 ? curRec.remaining : (curRec.totalDue || 0);
+    const mNum = parseInt((selectedMonth.split("-")[1] || "0"), 10);
+    const yNum = selectedMonth.split("-")[0] || "";
+    const mLabel = mNum && yNum ? `tháng ${mNum}/${yNum}` : selectedMonth;
+    const monthLine = `• Học phí ${mLabel}: ${formatVND(amountDue)}`;
 
     return [
       "Thầy chào quý phụ huynh ạ!",
       "",
       `Có thể tin nhắn trước bị trôi nên thầy xin phép nhắc nhẹ lại thông báo học phí của em ${student.name} (Lớp ${student.className}):`,
       "",
-      monthLines + totalLine,
+      monthLine,
       "",
       "Nếu quý phụ huynh đã chuyển khoản rồi thì gửi giúp thầy ảnh giao dịch qua Zalo để thầy tiện xác nhận nhé ạ.",
       "",
