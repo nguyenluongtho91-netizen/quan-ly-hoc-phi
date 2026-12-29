@@ -303,7 +303,7 @@
       "",
       `Thầy xác nhận đã nhận được học phí tháng ${mVN} của em ${student.name} (Lớp ${student.className})${amountText}.`,
       "",
-      "Thầy cảm ơn quý phụ huynh đã luôn đồng hành cùng lớp ạ!"
+      "Thầy cảm ơn quý phụ huynh!"
     ].join("\n");
   }
 
@@ -343,7 +343,7 @@
       "",
       "Khi tiện chuyển khoản, quý phụ huynh gửi giúp thầy ảnh giao dịch qua Zalo để thầy tiện xác nhận nhé ạ.",
       "",
-      "Thầy cảm ơn quý phụ huynh đã luôn đồng hành cùng lớp ạ!"
+      "Thầy cảm ơn quý phụ huynh!"
     ].join("\n");
   }
 
@@ -364,7 +364,7 @@
       "",
       "Nếu quý phụ huynh đã chuyển khoản rồi thì gửi giúp thầy ảnh giao dịch qua Zalo để thầy tiện xác nhận nhé ạ.",
       "",
-      "Thầy cảm ơn quý phụ huynh đã luôn đồng hành cùng lớp ạ!"
+      "Thầy cảm ơn quý phụ huynh!"
     ].join("\n");
   }
 
