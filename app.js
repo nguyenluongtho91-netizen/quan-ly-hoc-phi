@@ -301,9 +301,9 @@
     return [
       "Thầy chào quý phụ huynh ạ!",
       "",
-      `Thầy xác nhận đã nhận được học phí tháng ${mVN} của em ${String(student.name || "").toUpperCase()} (Lớp ${student.className})${amountText}.`,
+      `Thầy xác nhận đã nhận được học phí tháng ${mVN} của em ${student.name} (Lớp ${student.className})${amountText}.`,
       "",
-      "Thầy cảm ơn quý phụ huynh!"
+      "Thầy cảm ơn quý phụ huynh đã luôn đồng hành cùng lớp ạ!"
     ].join("\n");
   }
 
@@ -361,18 +361,18 @@
     return [
       "Thầy chào quý phụ huynh ạ!",
       "",
-      `Thầy gửi thông báo học phí của em ${String(student.name || "").toUpperCase()} (Lớp ${student.className}${subjectPart}):`,
+      `Thầy gửi thông báo học phí của em ${student.name} (Lớp ${student.className}${subjectPart}):`,
       "",
       monthLines + totalLine,
-      `• Thời gian đóng: ${startStr} – ${endStr}.`,
+      `• Thời gian đóng: ${startStr} – ${endStr}`,
       "",
       "💳 Thông tin chuyển khoản:",
       "• STK: 1070493932 – Vietcombank",
       "• Chủ TK: HKD Nguyễn Lương Thọ",
       "",
-      "Sau khi chuyển khoản, quý phụ huynh vui lòng gửi ảnh giao dịch qua Zalo để thầy xác nhận ạ.",
+      "Khi tiện chuyển khoản, quý phụ huynh gửi giúp thầy ảnh giao dịch qua Zalo để thầy tiện xác nhận nhé ạ.",
       "",
-      "Thầy cảm ơn quý phụ huynh!"
+      "Thầy cảm ơn quý phụ huynh đã luôn đồng hành cùng lớp ạ!"
     ].join("\n");
   }
 
@@ -408,13 +408,13 @@
     return [
       "Thầy chào quý phụ huynh ạ!",
       "",
-      `Có thể tin nhắn trước bị trôi nên thầy xin phép nhắc nhẹ lại thông báo học phí của em ${String(student.name || "").toUpperCase()} (Lớp ${student.className}):`,
+      `Có thể tin nhắn trước bị trôi nên thầy xin phép nhắc nhẹ lại thông báo học phí của em ${student.name} (Lớp ${student.className}):`,
       "",
       monthLines + totalLine,
       "",
-      "Nếu quý phụ huynh đã chuyển khoản rồi thì gửi giúp thầy ảnh giao dịch qua Zalo để thầy xác nhận nhé ạ.",
+      "Nếu quý phụ huynh đã chuyển khoản rồi thì gửi giúp thầy ảnh giao dịch qua Zalo để thầy tiện xác nhận nhé ạ.",
       "",
-      "Thầy cảm ơn quý phụ huynh!"
+      "Thầy cảm ơn quý phụ huynh đã luôn đồng hành cùng lớp ạ!"
     ].join("\n");
   }
 
