@@ -297,8 +297,14 @@
 
   function buildThankYouMessage(student, month, amountPaid) {
     const mVN = formatMonthVN(month);
-    const amountText = amountPaid > 0 ? ` (số tiền: ${formatVND(amountPaid)})` : "";
-    return `Thầy chào quý phụ huynh ạ!\nThầy xác nhận đã nhận được học phí tháng ${mVN} của cháu ${student.name} (Lớp ${student.className})${amountText}.\nThầy trân trọng cảm ơn quý phụ huynh!`;
+    const amountText = amountPaid > 0 ? ` (${formatVND(amountPaid)})` : "";
+    return [
+      "Thầy chào quý phụ huynh ạ!",
+      "",
+      `Thầy xác nhận đã nhận được học phí tháng ${mVN} của em ${String(student.name || "").toUpperCase()} (Lớp ${student.className})${amountText}.`,
+      "",
+      "Thầy cảm ơn quý phụ huynh!"
+    ].join("\n");
   }
 
   function buildTuitionNoticeMessage(student, selectedMonth) {
@@ -330,46 +336,43 @@
     const subjectMatches = [];
     if (/toán/i.test(noteRaw)) subjectMatches.push("Toán");
     if (/hóa|hoá/i.test(noteRaw)) subjectMatches.push("Hóa");
-    const subjectPart = subjectMatches.length > 0 ? ` – Môn ${subjectMatches.join(" & ")}` : "";
+    const subjectPart = subjectMatches.length > 0 ? ` – ${subjectMatches.join(" & ")}` : "";
 
     const monthLines = unpaidItems
       .map(({ month, rec }) => {
         const mNum = parseInt((month.split("-")[1] || "0"), 10);
         const yNum = month.split("-")[0] || "";
-        const mLabel = mNum && yNum ? `Tháng ${mNum}/${yNum}` : month;
-        const sessText = rec.sessions > 0 ? ` (${rec.sessions} buổi)` : "";
-        return `• ${mLabel}${sessText}: ${formatVND(rec.remaining)}`;
+        const mLabel = mNum && yNum ? `tháng ${mNum}/${yNum}` : month;
+        return `• Học phí ${mLabel}: ${formatVND(rec.remaining)}`;
       })
       .join("\n");
 
+    const pad2 = (n) => String(n).padStart(2, "0");
     const now = new Date();
-    const due = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const startStr = `${now.getDate()}/${now.getMonth() + 1}`;
-    const endStr = `${due.getDate()}/${due.getMonth() + 1}/${due.getFullYear()}`;
+    const due = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+    const startStr = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`;
+    const endStr = `${pad2(due.getDate())}/${pad2(due.getMonth() + 1)}/${due.getFullYear()}`;
 
     const totalLine =
       unpaidItems.length > 1
-        ? `\n👉 Tổng cộng cần đóng: ${formatVND(totalRemaining)}`
+        ? `\n• Tổng cộng: ${formatVND(totalRemaining)}`
         : "";
 
     return [
       "Thầy chào quý phụ huynh ạ!",
       "",
-      `Thầy xin gửi thông báo học phí của cháu ${student.name} (Lớp ${student.className}${subjectPart}):`,
+      `Thầy gửi thông báo học phí của em ${String(student.name || "").toUpperCase()} (Lớp ${student.className}${subjectPart}):`,
+      "",
       monthLines + totalLine,
+      `• Thời gian đóng: ${startStr} – ${endStr}.`,
       "",
-      `⏰ Thời gian hoàn thành học phí: Từ ngày ${startStr} đến hết ngày ${endStr}.`,
-      "💳 Hình thức thanh toán: Chuyển khoản ngân hàng",
+      "💳 Thông tin chuyển khoản:",
+      "• STK: 1070493932 – Vietcombank",
+      "• Chủ TK: HKD Nguyễn Lương Thọ",
       "",
-      "🏦 Thông tin tài khoản:",
-      "• Số tài khoản: 1070493932",
-      "• Chủ tài khoản: HKD Nguyễn Lương Thọ",
-      "• Ngân hàng: Vietcombank",
-      `• Nội dung CK: ${student.name} Lop ${student.className}`,
+      "Sau khi chuyển khoản, quý phụ huynh vui lòng gửi ảnh giao dịch qua Zalo để thầy xác nhận ạ.",
       "",
-      "Sau khi chuyển khoản, quý phụ huynh vui lòng gửi ảnh giao dịch qua Zalo để thầy kiểm tra và xác nhận ạ.",
-      "",
-      "Thầy trân trọng cảm ơn quý phụ huynh!"
+      "Thầy cảm ơn quý phụ huynh!"
     ].join("\n");
   }
 
@@ -396,22 +399,22 @@
       .map(({ month, rec }) => {
         const mNum = parseInt((month.split("-")[1] || "0"), 10);
         const yNum = month.split("-")[0] || "";
-        const mLabel = mNum && yNum ? `Tháng ${mNum}/${yNum}` : month;
-        const sessText = rec.sessions > 0 ? ` (${rec.sessions} buổi)` : "";
-        return `• ${mLabel}${sessText}: ${formatVND(rec.remaining)}`;
+        const mLabel = mNum && yNum ? `tháng ${mNum}/${yNum}` : month;
+        return `• Học phí ${mLabel}: ${formatVND(rec.remaining)}`;
       })
       .join("\n");
-    const totalLine = unpaidItems.length > 1 ? `\n👉 Tổng cộng: ${formatVND(totalRemaining)}` : "";
+    const totalLine = unpaidItems.length > 1 ? `\n• Tổng cộng: ${formatVND(totalRemaining)}` : "";
 
     return [
-      `Thầy chào phụ huynh cháu ${student.name} (Lớp ${student.className}) ạ!`,
+      "Thầy chào quý phụ huynh ạ!",
       "",
-      "Có thể tin nhắn trước của thầy bị trôi nên thầy xin phép nhắn lại hỏi thăm phụ huynh một chút về học phí đợt này của cháu:",
+      `Có thể tin nhắn trước bị trôi nên thầy xin phép nhắc nhẹ lại thông báo học phí của em ${String(student.name || "").toUpperCase()} (Lớp ${student.className}):`,
+      "",
       monthLines + totalLine,
       "",
-      "Không biết phụ huynh đã chuyển khoản học phí chưa? Nếu đã chuyển rồi thì phụ huynh gửi giúp thầy ảnh biên lai để thầy tiện kiểm tra và cập nhật thông tin học phí cho cháu nhé.",
+      "Nếu quý phụ huynh đã chuyển khoản rồi thì gửi giúp thầy ảnh giao dịch qua Zalo để thầy xác nhận nhé ạ.",
       "",
-      "Mong phụ huynh thông cảm. Thầy cảm ơn phụ huynh nhiều ạ!"
+      "Thầy cảm ơn quý phụ huynh!"
     ].join("\n");
   }
 
