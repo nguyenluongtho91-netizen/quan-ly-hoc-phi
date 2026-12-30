@@ -13,7 +13,18 @@
   let isPulling = false;
   let lastSyncedPayloadHash = "";
   let lastErrorToastAt = 0;
+  let lastResumeSyncAt = 0;
   let lastSyncStatus = { cls: "syncing", text: "Đang kết nối Cloud..." };
+
+  function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+    if (typeof AbortController === "undefined") {
+      return fetch(url, options);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const opts = Object.assign({}, options, { signal: ctrl.signal });
+    return fetch(url, opts).finally(() => clearTimeout(timer));
+  }
 
   function setSyncBadge(cls, text) {
     lastSyncStatus = { cls, text };
@@ -1350,7 +1361,7 @@
     try {
       // Trộn trước dữ liệu học phí mới nhất từ Cloud để không bao giờ ghi đè mất lượt đã thu từ máy khác/patch
       try {
-        const curTuitionRes = await fetch(`${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app/tuition.json?_t=${Date.now()}`, { cache: "no-store" });
+        const curTuitionRes = await fetchWithTimeout(`${FIREBASE_BASE}/s/${FIREBASE_PREFIX}/tuition_app/tuition.json?_t=${Date.now()}`, { cache: "no-store" }, 10000);
         if (curTuitionRes.ok) {
           const remoteTuition = await curTuitionRes.json();
           if (remoteTuition && typeof remoteTuition === "object") {
@@ -1366,11 +1377,11 @@
       const payloadHash = computePayloadHash(payload);
 
       // 1. Đồng bộ lên Firebase (không giới hạn 50.000 ký tự/ô)
-      const fbRes = await fetch(FIREBASE_APP_URL, {
+      const fbRes = await fetchWithTimeout(FIREBASE_APP_URL, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.assign({ updatedAt: new Date().toISOString() }, payload))
-      });
+      }, 12000);
       if (!fbRes.ok) {
         throw new Error("Không kết nối được Cloud (HTTP " + fbRes.status + ")");
       }
@@ -1418,7 +1429,7 @@
 
   async function syncStudentsFromClassManager() {
     try {
-      const res = await fetch(`${FIREBASE_CLASSES_URL}?_t=${Date.now()}`, { cache: "no-store" });
+      const res = await fetchWithTimeout(`${FIREBASE_CLASSES_URL}?_t=${Date.now()}`, { cache: "no-store" }, 10000);
       if (!res.ok) return false;
       const classesObj = await res.json();
       if (!classesObj || typeof classesObj !== "object") return false;
@@ -1503,7 +1514,7 @@
 
     try {
       let remotePayload = null;
-      const fbRes = await fetch(`${FIREBASE_APP_URL}?_t=${Date.now()}`);
+      const fbRes = await fetchWithTimeout(`${FIREBASE_APP_URL}?_t=${Date.now()}`, { cache: "no-store" }, 10000);
       if (fbRes.ok) {
         const fbData = await fbRes.json();
         if (fbData && (Array.isArray(fbData.students) || fbData.tuition)) {
@@ -1514,7 +1525,7 @@
       // Nếu Firebase chưa có dữ liệu, thử kéo từ Google Sheets lần đầu
       if (!remotePayload && url) {
         const sep = url.includes("?") ? "&" : "?";
-        const res = await fetch(`${url}${sep}action=getAll&_t=${Date.now()}`, { credentials: "omit" });
+        const res = await fetchWithTimeout(`${url}${sep}action=getAll&_t=${Date.now()}`, { credentials: "omit" }, 12000);
         const text = await res.text();
         if (!text.trim().startsWith("<")) {
           const data = JSON.parse(text);
@@ -2318,11 +2329,13 @@
     if (changedInit) saveState(false);
 
     renderAll();
-    if (hasPendingSync()) {
-      pushToGoogleSheets(true);
-    } else {
-      pullFromGoogleSheets(true, { isInitial: true });
-    }
+    setTimeout(() => {
+      if (hasPendingSync()) {
+        pushToGoogleSheets(true);
+      } else {
+        pullFromGoogleSheets(true, { isInitial: true });
+      }
+    }, 150);
 
     window.addEventListener("pagehide", () => {
       if (syncDebounceTimer) {
@@ -2336,6 +2349,9 @@
     const syncOnResume = () => {
       if (document.visibilityState !== "visible") return;
       if (!state.config.autoSync) return;
+      const now = Date.now();
+      if (now - lastResumeSyncAt < 5000) return;
+      lastResumeSyncAt = now;
       if (hasPendingSync()) {
         pushToGoogleSheets(true);
       } else if (!document.querySelector(".modal-backdrop.open")) {
